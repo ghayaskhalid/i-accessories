@@ -330,7 +330,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             </div>
             <div className="flex flex-col items-center rounded-xl bg-apple-surface p-2.5 text-center">
               <Truck className="h-4 w-4 text-apple-ink" />
-              <span className="mt-1 font-medium text-apple-ink">Fast Tracked</span>
+              <span className="mt-1 font-medium text-apple-ink">Free Shipping</span>
             </div>
             <Link
               href="/return-refund-policy"

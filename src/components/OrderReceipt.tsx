@@ -171,6 +171,16 @@ export function OrderReceipt({
               {formatPrice(order.subtotal)}
             </span>
           </div>
+          {order.discountAmount > 0 && (
+            <div className="flex justify-between text-emerald-700">
+              <span>
+                Discount{order.discountCode ? ` (${order.discountCode})` : ""}
+              </span>
+              <span className="font-medium">
+                -{formatPrice(order.discountAmount)}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between text-apple-secondary">
             <span>Shipping</span>
             <span className="font-medium text-apple-ink">

@@ -306,6 +306,13 @@ export default function TrackOrderPage() {
                 {formatPrice(order.subtotal)}
               </strong>
             </span>
+            {order.discountAmount > 0 && (
+              <span className="text-emerald-700">
+                Discount
+                {order.discountCode ? ` (${order.discountCode})` : ""}:{" "}
+                <strong>-{formatPrice(order.discountAmount)}</strong>
+              </span>
+            )}
             <span className="text-apple-secondary">
               Shipping:{" "}
               <strong className="text-apple-ink">

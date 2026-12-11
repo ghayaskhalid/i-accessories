@@ -134,10 +134,10 @@ export default async function HomePage({
                   <Truck className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
                   <div>
                     <p className="text-xs font-semibold text-apple-ink">
-                      Fast Tracked Shipping
+                      Free Shipping ($0.00)
                     </p>
                     <p className="mt-0.5 text-[11px] text-apple-secondary">
-                      {STORE_CONFIG.returnWindowDays}-day return guarantee
+                      Waived fee + {STORE_CONFIG.returnWindowDays}-day returns
                     </p>
                   </div>
                 </div>

@@ -14,6 +14,8 @@ const bulkPatchSchema = z.object({
   featured: z.boolean().optional(),
   stock: z.number().int().min(0).optional(),
   category: categoryEnum.optional(),
+  discountPercent: z.number().min(1).max(90).optional(),
+  clearDiscount: z.boolean().optional(),
 });
 
 export async function PATCH(request: NextRequest) {
@@ -36,6 +38,60 @@ export async function PATCH(request: NextRequest) {
         { error: "Invalid bulk update payload", details: parsed.error.flatten() },
         { status: 400 }
       );
+    }
+
+    if (parsed.data.discountPercent !== undefined) {
+      const factor = 1 - parsed.data.discountPercent / 100;
+      const targets = await prisma.product.findMany({
+        where: { id: { in: parsed.data.ids } },
+        select: { id: true, price: true, compareAtPrice: true },
+      });
+
+      await prisma.$transaction(
+        targets.map((item) => {
+          const originalPrice =
+            item.compareAtPrice && Number(item.compareAtPrice) > Number(item.price)
+              ? Number(item.compareAtPrice)
+              : Number(item.price);
+          const discountedPrice = Math.max(
+            0.99,
+            Number((originalPrice * factor).toFixed(2))
+          );
+          return prisma.product.update({
+            where: { id: item.id },
+            data: {
+              compareAtPrice: originalPrice,
+              price: discountedPrice,
+            },
+          });
+        })
+      );
+
+      return NextResponse.json({ updatedCount: targets.length });
+    }
+
+    if (parsed.data.clearDiscount) {
+      const targets = await prisma.product.findMany({
+        where: {
+          id: { in: parsed.data.ids },
+          compareAtPrice: { not: null },
+        },
+        select: { id: true, compareAtPrice: true },
+      });
+
+      await prisma.$transaction(
+        targets.map((item) =>
+          prisma.product.update({
+            where: { id: item.id },
+            data: {
+              price: Number(item.compareAtPrice),
+              compareAtPrice: null,
+            },
+          })
+        )
+      );
+
+      return NextResponse.json({ updatedCount: targets.length });
     }
 
     const data: {

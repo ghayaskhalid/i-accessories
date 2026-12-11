@@ -60,6 +60,7 @@ export async function getPayPalAccessToken(): Promise<string> {
 export async function createPayPalOrder(params: {
   orderNumber: string;
   subtotal: number;
+  discountAmount?: number;
   shippingFee: number;
   totalAmount: number;
   items: OrderItemSnapshot[];
@@ -74,6 +75,25 @@ export async function createPayPalOrder(params: {
 
   const accessToken = await getPayPalAccessToken();
   const currency = STORE_CONFIG.currency.code;
+  const discountAmount = params.discountAmount ?? 0;
+
+  const breakdown: Record<string, { currency_code: string; value: string }> = {
+    item_total: {
+      currency_code: currency,
+      value: params.subtotal.toFixed(2),
+    },
+    shipping: {
+      currency_code: currency,
+      value: params.shippingFee.toFixed(2),
+    },
+  };
+
+  if (discountAmount > 0) {
+    breakdown.discount = {
+      currency_code: currency,
+      value: discountAmount.toFixed(2),
+    };
+  }
 
   const response = await fetch(`${getPayPalApiBase()}/v2/checkout/orders`, {
     method: "POST",
@@ -91,16 +111,7 @@ export async function createPayPalOrder(params: {
           amount: {
             currency_code: currency,
             value: params.totalAmount.toFixed(2),
-            breakdown: {
-              item_total: {
-                currency_code: currency,
-                value: params.subtotal.toFixed(2),
-              },
-              shipping: {
-                currency_code: currency,
-                value: params.shippingFee.toFixed(2),
-              },
-            },
+            breakdown,
           },
           items: params.items.map((item) => ({
             name: `${item.name} (${item.selectedModel})`.slice(0, 127),

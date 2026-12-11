@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
   Lock,
   ShieldCheck,
+  Tag,
   Truck,
 } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
@@ -34,12 +35,26 @@ type FieldErrors = Partial<Record<keyof ShippingFormState, string>>;
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, isHydrated, subtotal, shippingFee, total, clearCart } =
-    useCart();
+  const {
+    items,
+    isHydrated,
+    subtotal,
+    appliedDiscount,
+    discountAmount,
+    promoError,
+    applyingPromo,
+    shippingFee,
+    total,
+    clearCart,
+    applyPromoCode,
+    removePromoCode,
+  } = useCart();
 
   const completedOrderRef = useRef(false);
   const latestShippingRef = useRef<ReturnType<typeof shippingAddressSchema.parse> | null>(null);
   const latestItemsRef = useRef(items);
+  const latestDiscountCodeRef = useRef<string | null>(null);
+  const [promoInput, setPromoInput] = useState("");
 
   const [form, setForm] = useState<ShippingFormState>({
     fullName: "",
@@ -96,6 +111,16 @@ export default function CheckoutPage() {
 
   latestShippingRef.current = validation.data;
   latestItemsRef.current = items;
+  latestDiscountCodeRef.current =
+    discountAmount > 0 && appliedDiscount ? appliedDiscount.code : null;
+
+  async function handleApplyPromo(e: FormEvent) {
+    e.preventDefault();
+    const ok = await applyPromoCode(promoInput);
+    if (ok) {
+      setPromoInput("");
+    }
+  }
 
   function updateField(key: keyof ShippingFormState, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -140,6 +165,7 @@ export default function CheckoutPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         shippingAddress: shippingData,
+        discountCode: latestDiscountCodeRef.current,
         items: currentItems.map((item) => ({
           productId: item.productId,
           selectedModel: item.selectedModel,
@@ -519,17 +545,84 @@ export default function CheckoutPage() {
               ))}
             </ul>
 
-            <div className="mt-6 space-y-2.5 border-t border-black/[0.08] pt-5 text-sm">
+            {/* Promo Code Box */}
+            <div className="mt-6 border-t border-black/[0.08] pt-5">
+              {!appliedDiscount ? (
+                <form onSubmit={handleApplyPromo}>
+                  <label className="block text-xs font-medium text-apple-ink">
+                    Discount / Promo Code
+                  </label>
+                  <div className="mt-1.5 flex gap-2">
+                    <div className="relative flex-1">
+                      <Tag className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-muted" />
+                      <input
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder="WELCOME10"
+                        className="w-full rounded-full border border-black/10 bg-white py-2 pl-8 pr-3 font-mono text-xs uppercase text-apple-ink placeholder:text-apple-muted outline-none focus:border-apple-blue"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={applyingPromo}
+                      className="rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-medium text-apple-ink transition hover:bg-apple-subtle disabled:opacity-50"
+                    >
+                      {applyingPromo ? "..." : "Apply"}
+                    </button>
+                  </div>
+                  {promoError && (
+                    <p className="mt-1.5 text-xs text-rose-600">{promoError}</p>
+                  )}
+                </form>
+              ) : (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center gap-2 font-medium text-emerald-800">
+                    <Tag className="h-3.5 w-3.5" />
+                    <span className="font-mono font-semibold">
+                      {appliedDiscount.code}
+                    </span>
+                    <span>
+                      (
+                      {appliedDiscount.type === "PERCENT"
+                        ? `${appliedDiscount.value}% off`
+                        : `${formatPrice(appliedDiscount.value)} off`}
+                      )
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={removePromoCode}
+                    className="font-medium text-emerald-700 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 space-y-2.5 border-t border-black/[0.08] pt-5 text-sm">
               <div className="flex justify-between text-apple-secondary">
                 <span>Subtotal</span>
                 <span className="font-medium text-apple-ink">
                   {formatPrice(subtotal)}
                 </span>
               </div>
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>
+                    Discount
+                    {appliedDiscount ? ` (${appliedDiscount.code})` : ""}
+                  </span>
+                  <span className="font-semibold">
+                    -{formatPrice(discountAmount)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-apple-secondary">
                 <span>Shipping</span>
-                <span className="font-medium text-apple-ink">
-                  {shippingFee === 0 ? "FREE" : formatPrice(shippingFee)}
+                <span className="font-medium text-emerald-700">
+                  {shippingFee === 0 ? "FREE ($0.00)" : formatPrice(shippingFee)}
                 </span>
               </div>
               <div className="flex justify-between border-t border-black/[0.08] pt-3 text-base font-semibold text-apple-ink">

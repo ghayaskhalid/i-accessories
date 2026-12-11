@@ -119,6 +119,7 @@ export default function AdminProductsPage() {
   // Bulk selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDiscountPct, setBulkDiscountPct] = useState("15");
 
   // Inline stock & featured tracking
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
@@ -419,6 +420,49 @@ export default function AdminProductsPage() {
       setTimeout(() => setBannerMsg(null), 3000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Bulk delete failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function handleBulkDiscount(clear: boolean) {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+
+    const pct = parseFloat(bulkDiscountPct);
+    if (!clear && (Number.isNaN(pct) || pct < 1 || pct > 90)) {
+      setError("Discount percentage must be between 1 and 90.");
+      return;
+    }
+
+    setBulkBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/products/bulk", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          clear ? { ids, clearDiscount: true } : { ids, discountPercent: pct }
+        ),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        updatedCount?: number;
+      };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Bulk discount update failed");
+      }
+      await loadProducts();
+      setBannerMsg(
+        clear
+          ? `Reset sale discount on ${json.updatedCount ?? ids.length} products.`
+          : `Applied ${pct}% sale discount to ${json.updatedCount ?? ids.length} products.`
+      );
+      setTimeout(() => setBannerMsg(null), 3500);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Bulk discount update failed"
+      );
     } finally {
       setBulkBusy(false);
     }
@@ -803,6 +847,34 @@ export default function AdminProductsPage() {
                 className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-apple-ink transition hover:bg-apple-surface disabled:opacity-50"
               >
                 Unfeature
+              </button>
+              <div className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-white px-2 py-1">
+                <input
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={bulkDiscountPct}
+                  onChange={(e) => setBulkDiscountPct(e.target.value)}
+                  aria-label="Bulk discount percent"
+                  className="w-12 bg-transparent text-center font-mono text-xs text-apple-ink outline-none"
+                />
+                <span className="text-[11px] text-apple-secondary">%</span>
+                <button
+                  type="button"
+                  disabled={bulkBusy}
+                  onClick={() => handleBulkDiscount(false)}
+                  className="rounded-full bg-apple-blue px-2.5 py-1 text-[11px] font-medium text-white transition hover:opacity-90 disabled:opacity-50"
+                >
+                  Apply Sale
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => handleBulkDiscount(true)}
+                className="rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-apple-ink transition hover:bg-apple-surface disabled:opacity-50"
+              >
+                Reset Sale
               </button>
               <button
                 type="button"

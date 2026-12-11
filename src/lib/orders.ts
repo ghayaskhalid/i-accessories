@@ -1,5 +1,6 @@
 import { Order, OrderStatus, Prisma } from "@prisma/client";
 import { STORE_CONFIG } from "@/config/store";
+import { resolveAndApplyDiscountCode } from "@/lib/discounts";
 import { createPayPalOrder } from "@/lib/paypal";
 import { prisma } from "@/lib/prisma";
 import type { CreateOrderInput } from "@/lib/validators";
@@ -20,6 +21,8 @@ export function serializeOrder(order: Order): OrderDTO {
     shippingAddress: order.shippingAddress as unknown as ShippingAddress,
     items: order.items as unknown as OrderItemSnapshot[],
     subtotal: Number(order.subtotal),
+    discountCode: order.discountCode ?? null,
+    discountAmount: Number(order.discountAmount ?? 0),
     shippingFee: Number(order.shippingFee),
     totalAmount: Number(order.totalAmount),
     status: order.status as OrderStatusType,
@@ -47,10 +50,13 @@ export async function generateNextOrderNumber(
 
 export async function priceAndValidateOrderItems(
   items: CreateOrderInput["items"],
-  tx: Prisma.TransactionClient | typeof prisma = prisma
+  tx: Prisma.TransactionClient | typeof prisma = prisma,
+  discountCodeInput?: string | null
 ): Promise<{
   snapshots: OrderItemSnapshot[];
   subtotal: number;
+  discountCode: string | null;
+  discountAmount: number;
   shippingFee: number;
   totalAmount: number;
 }> {
@@ -107,16 +113,26 @@ export async function priceAndValidateOrderItems(
     });
   }
 
+  const { appliedCode, discountAmount } = await resolveAndApplyDiscountCode(
+    discountCodeInput,
+    subtotal
+  );
+
+  const threshold = STORE_CONFIG.shipping.freeShippingThreshold;
   const shippingFee =
-    subtotal >= STORE_CONFIG.shipping.freeShippingThreshold
+    threshold <= 0 || subtotal >= threshold
       ? 0
       : STORE_CONFIG.shipping.standardFee;
 
-  const totalAmount = Number((subtotal + shippingFee).toFixed(2));
+  const totalAmount = Number(
+    Math.max(0.01, subtotal - discountAmount + shippingFee).toFixed(2)
+  );
 
   return {
     snapshots,
     subtotal,
+    discountCode: appliedCode,
+    discountAmount,
     shippingFee,
     totalAmount,
   };
@@ -179,12 +195,13 @@ export async function createPendingCheckoutOrder(
   paypalOrderId: string;
   mode: "paypal" | "demo";
 }> {
-  const { shippingAddress, items } = input;
-  const priced = await priceAndValidateOrderItems(items);
+  const { shippingAddress, items, discountCode } = input;
+  const priced = await priceAndValidateOrderItems(items, prisma, discountCode);
   const orderNumber = await generateNextOrderNumber();
   const paypal = await createPayPalOrder({
     orderNumber,
     subtotal: priced.subtotal,
+    discountAmount: priced.discountAmount,
     shippingFee: priced.shippingFee,
     totalAmount: priced.totalAmount,
     items: priced.snapshots,
@@ -199,6 +216,8 @@ export async function createPendingCheckoutOrder(
       shippingAddress: shippingAddress as unknown as Prisma.InputJsonValue,
       items: priced.snapshots as unknown as Prisma.InputJsonValue,
       subtotal: priced.subtotal,
+      discountCode: priced.discountCode,
+      discountAmount: priced.discountAmount,
       shippingFee: priced.shippingFee,
       totalAmount: priced.totalAmount,
       status: OrderStatus.PENDING,

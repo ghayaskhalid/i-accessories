@@ -9,6 +9,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  Percent,
   ShoppingCart,
 } from "lucide-react";
 import { STORE_CONFIG } from "@/config/store";
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/products", label: "Products", icon: Box },
+  { href: "/admin/discounts", label: "Discounts", icon: Percent },
 ];
 
 export function AdminNav() {

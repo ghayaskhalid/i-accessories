@@ -73,9 +73,24 @@ export interface OrderDTO {
   shippingAddress: ShippingAddress;
   items: OrderItemSnapshot[];
   subtotal: number;
+  discountCode: string | null;
+  discountAmount: number;
   shippingFee: number;
   totalAmount: number;
   status: OrderStatusType;
   trackingNumber: string | null;
+  createdAt: string;
+}
+
+export type DiscountTypeValue = "PERCENT" | "FIXED";
+
+export interface DiscountCodeDTO {
+  id: string;
+  code: string;
+  description: string | null;
+  type: DiscountTypeValue;
+  value: number;
+  minSubtotal: number | null;
+  active: boolean;
   createdAt: string;
 }

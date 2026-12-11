@@ -86,6 +86,14 @@ export async function sendOrderConfirmationEmail(
             <span style="color:#6e6e73;">Subtotal</span>
             <span>${escapeHtml(formatPrice(order.subtotal))}</span>
           </div>
+          ${
+            order.discountAmount > 0
+              ? `<div style="display:flex;justify-content:space-between;margin-bottom:6px;color:#059669;">
+            <span>Discount${order.discountCode ? ` (${escapeHtml(order.discountCode)})` : ""}</span>
+            <span>-${escapeHtml(formatPrice(order.discountAmount))}</span>
+          </div>`
+              : ""
+          }
           <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
             <span style="color:#6e6e73;">Shipping</span>
             <span>${

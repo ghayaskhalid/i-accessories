@@ -64,7 +64,29 @@ export const createOrderSchema = z.object({
     .array(cartLineInputSchema)
     .min(1, "Your cart must contain at least one item")
     .max(25),
+  discountCode: z.string().trim().max(40).optional().nullable(),
 });
+
+export const discountValidateSchema = z.object({
+  code: z.string().trim().min(2, "Enter a promo code").max(40),
+  subtotal: z.number().min(0),
+});
+
+export const adminDiscountCreateSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2, "Code must be at least 2 characters")
+    .max(40)
+    .transform((v) => v.toUpperCase().replace(/\s+/g, "")),
+  description: z.string().trim().max(160).optional().nullable(),
+  type: z.enum(["PERCENT", "FIXED"]),
+  value: z.number().positive("Discount value must be greater than 0"),
+  minSubtotal: z.number().min(0).optional().nullable(),
+  active: z.boolean().default(true),
+});
+
+export const adminDiscountUpdateSchema = adminDiscountCreateSchema.partial();
 
 export const captureOrderSchema = z.object({
   orderID: z.string().trim().min(4, "PayPal orderID is required"),

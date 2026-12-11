@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PolicyShell } from "@/components/PolicyShell";
-import { formatPrice, STORE_CONFIG } from "@/config/store";
+import { STORE_CONFIG } from "@/config/store";
 
 export const metadata: Metadata = {
   title: "Shipping Policy",
@@ -15,15 +15,11 @@ export default function ShippingPolicyPage() {
       activePath="/policies/shipping"
     >
       <section>
-        <h2>1. Shipping Rates</h2>
+        <h2>1. Shipping Rates (Shipping Fee Waived)</h2>
         <ul>
           <li>
-            <strong>Orders {formatPrice(STORE_CONFIG.shipping.freeShippingThreshold)} or more:</strong>{" "}
-            <strong>FREE</strong> tracked express shipping.
-          </li>
-          <li>
-            <strong>Orders under {formatPrice(STORE_CONFIG.shipping.freeShippingThreshold)}:</strong>{" "}
-            Flat rate of <strong>{formatPrice(STORE_CONFIG.shipping.standardFee)}</strong>.
+            <strong>All Orders:</strong>{" "}
+            <strong>$0.00 FREE tracked shipping</strong> is included on every order with no minimum spend required.
           </li>
         </ul>
       </section>

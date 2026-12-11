@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck, X } from "lucide-react";
+import { FormEvent, useState } from "react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { ProductImage } from "@/components/ProductImage";
 import { formatPrice, STORE_CONFIG } from "@/config/store";
@@ -12,16 +13,30 @@ export function CartDrawer() {
     isOpen,
     totalItems,
     subtotal,
+    appliedDiscount,
+    discountAmount,
+    promoError,
+    applyingPromo,
     shippingFee,
     total,
-    amountToFreeShipping,
-    freeShippingProgress,
     closeCart,
     updateQuantity,
     removeItem,
+    applyPromoCode,
+    removePromoCode,
   } = useCart();
 
+  const [promoInput, setPromoInput] = useState("");
+
   if (!isOpen) return null;
+
+  async function handleApplyPromo(e: FormEvent) {
+    e.preventDefault();
+    const ok = await applyPromoCode(promoInput);
+    if (ok) {
+      setPromoInput("");
+    }
+  }
 
   return (
     <div
@@ -54,41 +69,18 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {/* Dynamic Free Shipping Progress Bar */}
+        {/* Free Shipping Waived Banner */}
         <div className="border-b border-black/[0.06] bg-apple-surface px-6 py-3.5">
-          <div className="flex items-center gap-2 text-xs text-apple-secondary">
-            <Truck className="h-4 w-4 shrink-0 text-apple-blue" />
-            {items.length === 0 ? (
-              <span>
-                Free shipping on orders over{" "}
-                <strong className="font-semibold text-apple-ink">
-                  {formatPrice(STORE_CONFIG.shipping.freeShippingThreshold)}
-                </strong>{" "}
-                (otherwise {formatPrice(STORE_CONFIG.shipping.standardFee)} flat rate)
-              </span>
-            ) : amountToFreeShipping > 0 ? (
-              <span>
-                Add{" "}
-                <strong className="font-semibold text-apple-ink">
-                  {formatPrice(amountToFreeShipping)}
-                </strong>{" "}
-                more to unlock free shipping (flat{" "}
-                {formatPrice(STORE_CONFIG.shipping.standardFee)})
-              </span>
-            ) : (
-              <span className="font-medium text-emerald-700">
-                Free tracked shipping unlocked ({STORE_CONFIG.shipping.estimatedDays})
-              </span>
-            )}
+          <div className="flex items-center gap-2 text-xs font-medium text-emerald-700">
+            <Truck className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              Shipping fee waived — Free tracked shipping ({STORE_CONFIG.shipping.estimatedDays}) on every order
+            </span>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/10">
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                amountToFreeShipping === 0 && items.length > 0
-                  ? "bg-emerald-600"
-                  : "bg-apple-blue"
-              }`}
-              style={{ width: `${freeShippingProgress}%` }}
+              className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+              style={{ width: items.length > 0 ? "100%" : "0%" }}
             />
           </div>
         </div>
@@ -218,9 +210,56 @@ export function CartDrawer() {
           )}
         </div>
 
-        {/* Live Subtotal & Checkout Footer */}
+        {/* Live Subtotal, Promo Code & Checkout Footer */}
         {items.length > 0 && (
           <div className="border-t border-black/[0.08] bg-apple-surface px-6 py-5">
+            {/* Promo Code Form */}
+            {!appliedDiscount ? (
+              <form onSubmit={handleApplyPromo} className="mb-4">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-muted" />
+                    <input
+                      type="text"
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value)}
+                      placeholder="Discount code (e.g. WELCOME10)"
+                      className="w-full rounded-full border border-black/10 bg-white py-2 pl-8 pr-3 font-mono text-xs uppercase text-apple-ink placeholder:normal-case placeholder:font-sans placeholder:text-apple-muted outline-none focus:border-apple-blue"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={applyingPromo}
+                    className="rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-medium text-apple-ink transition hover:bg-apple-subtle disabled:opacity-50"
+                  >
+                    {applyingPromo ? "..." : "Apply"}
+                  </button>
+                </div>
+                {promoError && (
+                  <p className="mt-1.5 text-[11px] text-rose-600">
+                    {promoError}
+                  </p>
+                )}
+              </form>
+            ) : (
+              <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                <div className="flex items-center gap-1.5 font-medium text-emerald-800">
+                  <Tag className="h-3.5 w-3.5" />
+                  <span className="font-mono font-semibold">
+                    {appliedDiscount.code}
+                  </span>
+                  <span>applied</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={removePromoCode}
+                  className="text-[11px] font-medium text-emerald-700 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+
             <div className="space-y-2 text-sm">
               <div className="flex justify-between text-apple-secondary">
                 <span>Subtotal</span>
@@ -228,10 +267,21 @@ export function CartDrawer() {
                   {formatPrice(subtotal)}
                 </span>
               </div>
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>
+                    Discount
+                    {appliedDiscount ? ` (${appliedDiscount.code})` : ""}
+                  </span>
+                  <span className="font-semibold">
+                    -{formatPrice(discountAmount)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-apple-secondary">
                 <span>Shipping</span>
-                <span className="font-medium text-apple-ink">
-                  {shippingFee === 0 ? "FREE" : formatPrice(shippingFee)}
+                <span className="font-medium text-emerald-700">
+                  {shippingFee === 0 ? "FREE ($0.00)" : formatPrice(shippingFee)}
                 </span>
               </div>
               <div className="flex justify-between border-t border-black/[0.08] pt-2.5 text-base font-semibold text-apple-ink">

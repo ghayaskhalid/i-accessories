@@ -31,8 +31,8 @@ export const STORE_CONFIG = {
     locale: "en-US",
   } satisfies StoreCurrencyConfig,
   shipping: {
-    standardFee: 5.99,
-    freeShippingThreshold: 50,
+    standardFee: 0,
+    freeShippingThreshold: 0,
     estimatedDays: "2–4 business days",
   },
   orderPrefix: "ORD",
