@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
-import { ArrowLeft, Lock, Shield } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import { STORE_CONFIG } from "@/config/store";
 
 function AdminLoginForm() {
@@ -53,9 +54,15 @@ function AdminLoginForm() {
       </Link>
 
       <div className="mt-6 rounded-3xl border border-black/[0.08] bg-white p-8 shadow-sm">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-black/[0.08] bg-apple-surface text-apple-ink">
-          <Shield className="h-5 w-5" />
-        </div>
+        <Image
+          src="/logo.svg"
+          alt={STORE_CONFIG.storeName}
+          width={170}
+          height={32}
+          unoptimized
+          priority
+          className="h-8 w-auto"
+        />
 
         <h1 className="mt-5 text-2xl font-semibold tracking-tight text-apple-ink">
           Admin Sign In

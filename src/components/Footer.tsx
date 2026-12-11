@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Lock, RotateCcw, Smartphone, Truck } from "lucide-react";
+import { Lock, RotateCcw, Truck } from "lucide-react";
 import { STORE_CONFIG } from "@/config/store";
 
 export function Footer() {
@@ -56,13 +57,19 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-1">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 bg-white text-apple-ink">
-                <Smartphone className="h-4 w-4" />
-              </div>
-              <span className="text-sm font-semibold tracking-tight text-apple-ink">
-                {STORE_CONFIG.storeName}
-              </span>
+            <Link
+              href="/"
+              className="inline-flex items-center transition-opacity hover:opacity-80"
+              aria-label={`${STORE_CONFIG.storeName} home`}
+            >
+              <Image
+                src="/logo.svg"
+                alt={STORE_CONFIG.storeName}
+                width={170}
+                height={32}
+                unoptimized
+                className="h-8 w-auto"
+              />
             </Link>
             <p className="mt-3 text-xs leading-relaxed text-apple-secondary">
               {STORE_CONFIG.brandDescription}

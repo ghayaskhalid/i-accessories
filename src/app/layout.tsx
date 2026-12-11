@@ -27,6 +27,13 @@ export const metadata: Metadata = {
     template: `%s | ${STORE_CONFIG.storeName}`,
   },
   description: STORE_CONFIG.brandDescription,
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: ["/favicon.svg"],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
   openGraph: {
     title: `${STORE_CONFIG.storeName} — ${STORE_CONFIG.brandTagline}`,
     description: STORE_CONFIG.brandDescription,

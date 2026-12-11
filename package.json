@@ -13,6 +13,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:generate": "prisma generate"
   },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "dependencies": {
     "@paypal/react-paypal-js": "^10.6.1",
     "@prisma/client": "^6.6.0",

@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent } from "react";
-import { Search, ShoppingBag, Smartphone, X } from "lucide-react";
+import { Search, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { useCatalogFilter } from "@/components/CatalogFilterProvider";
 import { formatPrice, STORE_CONFIG } from "@/config/store";
@@ -66,14 +67,18 @@ export function Navbar() {
             setCategory("");
             setQuery("");
           }}
-          className="flex shrink-0 items-center gap-2 text-apple-ink transition-opacity hover:opacity-80"
+          className="flex shrink-0 items-center transition-opacity hover:opacity-80"
+          aria-label={`${STORE_CONFIG.storeName} home`}
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 bg-apple-surface text-apple-ink">
-            <Smartphone className="h-4 w-4" />
-          </div>
-          <span className="text-[15px] font-semibold tracking-tight text-apple-ink">
-            {STORE_CONFIG.storeName}
-          </span>
+          <Image
+            src="/logo.svg"
+            alt={STORE_CONFIG.storeName}
+            width={170}
+            height={32}
+            unoptimized
+            priority
+            className="h-6 w-auto sm:h-8"
+          />
         </Link>
 
         {/* Category Filter Links */}

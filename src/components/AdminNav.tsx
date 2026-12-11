@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -38,7 +39,15 @@ export function AdminNav() {
     <div className="border-b border-black/[0.08] bg-apple-surface">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-2 rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-apple-ink">
+          <span className="mr-2 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white py-1 pl-1.5 pr-3 font-mono text-[11px] font-semibold text-apple-ink">
+            <Image
+              src="/favicon.svg"
+              alt={STORE_CONFIG.storeName}
+              width={20}
+              height={20}
+              unoptimized
+              className="h-5 w-5 rounded-md"
+            />
             {STORE_CONFIG.storeName} Admin
           </span>
 

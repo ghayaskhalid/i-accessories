@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 40" width="212" height="40" fill="none">
+  <!-- Geometric iPhone + MagSafe Emblem -->
+  <rect x="2" y="2" width="36" height="36" rx="9.5" fill="#1D1D1F" />
+  <rect
+    x="12.5"
+    y="7.5"
+    width="15"
+    height="25"
+    rx="3.5"
+    stroke="#FFFFFF"
+    stroke-width="1.6"
+  />
+  <rect x="17" y="9.8" width="6" height="1.5" rx="0.75" fill="#FFFFFF" />
+  <circle cx="20" cy="20.5" r="4.3" stroke="#0071E3" stroke-width="1.7" />
+  <line
+    x1="20"
+    y1="26.2"
+    x2="20"
+    y2="28.6"
+    stroke="#0071E3"
+    stroke-width="1.7"
+    stroke-linecap="round"
+  />
+
+  <!-- Clean Monochrome Typography with Electric-Blue Accent -->
+  <text
+    x="48"
+    y="26"
+    font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif"
+    font-size="19.5"
+    font-weight="600"
+    letter-spacing="-0.55"
+    fill="#1D1D1F"
+  >
+    <tspan fill="#0071E3">i</tspan><tspan fill="#86868B">-</tspan><tspan fill="#1D1D1F">accessories</tspan>
+  </text>
+</svg>
