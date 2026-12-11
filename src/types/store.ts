@@ -24,6 +24,8 @@ export interface ProductDTO {
   images: string[];
   stock: number;
   featured: boolean;
+  rating: number;
+  reviewCount: number;
   createdAt: string;
 }
 

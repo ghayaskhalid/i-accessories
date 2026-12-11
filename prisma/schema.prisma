@@ -40,10 +40,13 @@ model Product {
   images           String[]
   stock            Int      @default(0)
   featured         Boolean  @default(false)
+  rating           Float    @default(4.7)
+  reviewCount      Int      @default(24)
   createdAt        DateTime @default(now())
 
   @@index([category])
   @@index([featured])
+  @@index([rating])
   @@index([sku])
 }
 

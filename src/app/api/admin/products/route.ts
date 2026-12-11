@@ -72,6 +72,8 @@ export async function POST(request: NextRequest) {
         images: parsed.data.images,
         stock: parsed.data.stock,
         featured: parsed.data.featured,
+        rating: parsed.data.rating ?? 4.7,
+        reviewCount: parsed.data.reviewCount ?? 24,
       },
     });
 

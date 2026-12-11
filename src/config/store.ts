@@ -21,9 +21,9 @@ export interface CategoryMeta {
 export const STORE_CONFIG = {
   storeName: "i-accessories",
   domain: "https://i-accessories.vercel.app",
-  brandTagline: "Precision-Engineered iPhone Gear",
+  brandTagline: "Essential Gear for iPhone, iPad & Mac",
   brandDescription:
-    "Aerospace-grade aramid fiber cases, sapphire-hardened glass, Qi2 magnetic power, and GaN fast-charging essentials built exclusively for iPhone.",
+    "Curated iPhone cases, iPad & Mac accessories, GaN chargers & power banks, braided cables, screen protectors, and audio essentials — shipped fast in USD.",
   supportEmail: "support@i-accessories.vercel.app",
   currency: {
     code: "USD",

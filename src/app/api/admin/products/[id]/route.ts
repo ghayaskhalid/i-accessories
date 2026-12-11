@@ -76,6 +76,12 @@ export async function PATCH(
         ...(parsed.data.featured !== undefined && {
           featured: parsed.data.featured,
         }),
+        ...(parsed.data.rating !== undefined && {
+          rating: parsed.data.rating,
+        }),
+        ...(parsed.data.reviewCount !== undefined && {
+          reviewCount: parsed.data.reviewCount,
+        }),
       },
     });
 

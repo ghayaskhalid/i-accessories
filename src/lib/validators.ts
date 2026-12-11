@@ -15,7 +15,14 @@ export const productQuerySchema = z.object({
   model: z.string().trim().min(1).max(60).optional(),
   q: z.string().trim().max(100).optional(),
   sort: z
-    .enum(["featured", "price-asc", "price-desc", "newest"])
+    .enum([
+      "featured",
+      "price-asc",
+      "price-desc",
+      "rating-desc",
+      "rating-asc",
+      "newest",
+    ])
     .optional()
     .default("featured"),
   featured: z
@@ -100,6 +107,16 @@ export const adminProductCreateSchema = z.object({
     .min(1, "Add at least one product image"),
   stock: z.number().int().min(0, "Stock cannot be negative"),
   featured: z.boolean().default(false),
+  rating: z
+    .number()
+    .min(0, "Rating must be between 0 and 5")
+    .max(5, "Rating must be between 0 and 5")
+    .optional(),
+  reviewCount: z
+    .number()
+    .int()
+    .min(0, "Review count cannot be negative")
+    .optional(),
 });
 
 export const adminProductUpdateSchema = adminProductCreateSchema.partial();

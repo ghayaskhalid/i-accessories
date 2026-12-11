@@ -67,6 +67,16 @@ export function CatalogBrowser({
       sorted.sort((a, b) => a.price - b.price);
     } else if (sort === "price-desc") {
       sorted.sort((a, b) => b.price - a.price);
+    } else if (sort === "rating-desc") {
+      sorted.sort((a, b) => {
+        if (b.rating !== a.rating) return b.rating - a.rating;
+        return b.reviewCount - a.reviewCount;
+      });
+    } else if (sort === "rating-asc") {
+      sorted.sort((a, b) => {
+        if (a.rating !== b.rating) return a.rating - b.rating;
+        return a.reviewCount - b.reviewCount;
+      });
     } else {
       sorted.sort((a, b) => Number(b.featured) - Number(a.featured));
     }
@@ -140,6 +150,8 @@ export function CatalogBrowser({
                 className="w-full appearance-none rounded-full border border-black/10 bg-white py-1.5 pl-8 pr-8 text-xs font-medium text-apple-ink outline-none transition focus:border-apple-blue sm:w-48"
               >
                 <option value="featured">Sort: Featured</option>
+                <option value="rating-desc">Rating: High to Low</option>
+                <option value="rating-asc">Rating: Low to High</option>
                 <option value="price-asc">Price: Low to High</option>
                 <option value="price-desc">Price: High to Low</option>
               </select>

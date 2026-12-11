@@ -1,12 +1,68 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Magnet, ShieldCheck, Zap } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  Lock,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
-import { ProductImage } from "@/components/ProductImage";
+import { HeroSpotlightStage } from "@/components/HeroSpotlightStage";
+import { RandomProductMarquee } from "@/components/RandomProductMarquee";
 import { SetupNotice } from "@/components/SetupNotice";
-import { formatPrice, STORE_CONFIG } from "@/config/store";
+import { STORE_CONFIG } from "@/config/store";
 import { getProducts } from "@/lib/products";
+import type { ProductDTO } from "@/types/store";
 
 export const dynamic = "force-dynamic";
+
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function pickMarqueeAndSpotlight(products: ProductDTO[]) {
+  const inStockWithImages = products.filter(
+    (p) => p.stock > 0 && p.images.length > 0
+  );
+  const pool = inStockWithImages.length > 0 ? inStockWithImages : products;
+
+  const marqueeProducts = shuffleArray(pool).slice(0, 16);
+
+  // Pick a balanced rotating spotlight across categories so every category shines
+  const spotlightSet: ProductDTO[] = [];
+  const usedIds = new Set<string>();
+  const shuffledPool = shuffleArray(pool);
+
+  for (const cat of STORE_CONFIG.categories) {
+    const match =
+      shuffledPool.find(
+        (p) => p.category === cat.slug && p.featured && !usedIds.has(p.id)
+      ) ??
+      shuffledPool.find((p) => p.category === cat.slug && !usedIds.has(p.id));
+    if (match) {
+      spotlightSet.push(match);
+      usedIds.add(match.id);
+    }
+  }
+
+  for (const item of shuffledPool) {
+    if (spotlightSet.length >= 10) break;
+    if (!usedIds.has(item.id)) {
+      spotlightSet.push(item);
+      usedIds.add(item.id);
+    }
+  }
+
+  return {
+    marqueeProducts,
+    spotlightProducts: shuffleArray(spotlightSet),
+  };
+}
 
 export default async function HomePage({
   searchParams,
@@ -15,24 +71,28 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const { products, dbConnected } = await getProducts();
-  const heroProduct = products.find((p) => p.featured) ?? products[0];
+  const { marqueeProducts, spotlightProducts } =
+    pickMarqueeAndSpotlight(products);
 
   return (
     <div>
-      {/* Clean Apple-Inspired Hero Section */}
+      {/* Moving Tier for Random Products at Top */}
+      <RandomProductMarquee products={marqueeProducts} />
+
+      {/* Clean Apple-Ecosystem Minimalist Hero Section */}
       <section className="border-b border-black/[0.06] bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <p className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-apple-surface px-3.5 py-1 text-xs font-medium text-apple-secondary">
                 <span className="h-1.5 w-1.5 rounded-full bg-apple-blue" />
-                <span>Designed for iPhone 17, 16, 15 &amp; 14 Series</span>
+                <span>Essential Gear for iPhone, iPad &amp; Mac</span>
               </p>
 
               <h1 className="mt-6 text-4xl font-semibold tracking-tight text-apple-ink sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
-                Precision protection.{" "}
+                Every accessory.{" "}
                 <span className="text-apple-secondary">
-                  Effortless Qi2 power.
+                  One curated store.
                 </span>
               </h1>
 
@@ -57,91 +117,47 @@ export default async function HomePage({
                 </Link>
               </div>
 
-              {/* Minimalist Hardware Highlights */}
+              {/* Minimalist Storefront Value Props */}
               <div className="mt-12 grid grid-cols-3 gap-6 border-t border-black/[0.08] pt-8">
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
                   <div>
                     <p className="text-xs font-semibold text-apple-ink">
-                      600D Aramid &amp; Sapphire
+                      {products.length > 0 ? `${products.length}+ Essentials` : "7 Categories"}
                     </p>
                     <p className="mt-0.5 text-[11px] text-apple-secondary">
-                      Drop &amp; scratch armor
+                      iPhone, iPad, Mac &amp; Audio
                     </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <Magnet className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
+                  <Truck className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
                   <div>
                     <p className="text-xs font-semibold text-apple-ink">
-                      15W Qi2 MagSafe
+                      Fast Tracked Shipping
                     </p>
                     <p className="mt-0.5 text-[11px] text-apple-secondary">
-                      N52H magnetic lock
+                      {STORE_CONFIG.returnWindowDays}-day return guarantee
                     </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <Zap className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-apple-blue" />
                   <div>
                     <p className="text-xs font-semibold text-apple-ink">
-                      GaN Fast Charge
+                      Secure USD Checkout
                     </p>
                     <p className="mt-0.5 text-[11px] text-apple-secondary">
-                      Cooler, compact PD
+                      PayPal &amp; card protection
                     </p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Hero Feature Stage */}
+            {/* Rotating Hero Spotlight Stage */}
             <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-3xl border border-black/[0.08] bg-apple-surface p-4 sm:p-6">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white">
-                  <ProductImage
-                    src={
-                      heroProduct?.images[0] ??
-                      "https://images.unsplash.com/photo-1615790166084-59ace2ae5ba2?auto=format&fit=crop&w=1200&q=85"
-                    }
-                    alt={
-                      heroProduct?.name ??
-                      `${STORE_CONFIG.storeName} Flagship Series`
-                    }
-                    category={heroProduct?.category ?? "CASES"}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="mt-4 flex items-center justify-between gap-4 px-1">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-apple-secondary">
-                      Flagship Pick
-                    </p>
-                    <p className="truncate text-sm font-semibold text-apple-ink">
-                      {heroProduct?.name ??
-                        "Apex 600D Kevlar Aramid MagSafe Case"}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="text-sm font-semibold text-apple-ink">
-                      {heroProduct ? formatPrice(heroProduct.price) : "$69.00"}
-                    </span>
-                    <Link
-                      href={
-                        heroProduct
-                          ? `/products/${heroProduct.slug}`
-                          : "#catalog"
-                      }
-                      className="rounded-full bg-apple-ink px-4 py-1.5 text-xs font-medium text-white transition hover:bg-neutral-800"
-                    >
-                      View
-                    </Link>
-                  </div>
-                </div>
-              </div>
+              <HeroSpotlightStage products={spotlightProducts} />
             </div>
           </div>
         </div>
@@ -158,11 +174,11 @@ export default async function HomePage({
               {STORE_CONFIG.storeName} Lineup
             </p>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-apple-ink sm:text-3xl">
-              Shop iPhone Accessories
+              Shop All Accessories
             </h2>
           </div>
           <p className="text-sm text-apple-secondary">
-            Filter by category and iPhone model for guaranteed fit.
+            Filter by category, device model, price, and customer rating.
           </p>
         </div>
 

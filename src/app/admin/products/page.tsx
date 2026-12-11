@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ArrowUpDown,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -69,6 +70,8 @@ interface ProductFormState {
   images: string[];
   stock: string;
   featured: boolean;
+  rating: string;
+  reviewCount: string;
 }
 
 const EMPTY_FORM: ProductFormState = {
@@ -85,9 +88,18 @@ const EMPTY_FORM: ProductFormState = {
   images: [],
   stock: "25",
   featured: false,
+  rating: "4.7",
+  reviewCount: "24",
 };
 
 type StockFilter = "ALL" | "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
+type AdminSortOption =
+  | "newest"
+  | "featured"
+  | "price-asc"
+  | "price-desc"
+  | "rating-desc"
+  | "rating-asc";
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -101,6 +113,7 @@ export default function AdminProductsPage() {
     "ALL"
   );
   const [stockFilter, setStockFilter] = useState<StockFilter>("ALL");
+  const [sortBy, setSortBy] = useState<AdminSortOption>("newest");
   const [page, setPage] = useState(1);
 
   // Bulk selection
@@ -168,7 +181,7 @@ export default function AdminProductsPage() {
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       if (categoryFilter !== "ALL" && p.category !== categoryFilter) {
         return false;
       }
@@ -186,7 +199,25 @@ export default function AdminProductsPage() {
         (p.barcode?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [products, query, categoryFilter, stockFilter]);
+
+    const sorted = [...list];
+    if (sortBy === "price-asc") {
+      sorted.sort((a, b) => a.price - b.price);
+    } else if (sortBy === "price-desc") {
+      sorted.sort((a, b) => b.price - a.price);
+    } else if (sortBy === "rating-desc") {
+      sorted.sort((a, b) =>
+        b.rating !== a.rating ? b.rating - a.rating : b.reviewCount - a.reviewCount
+      );
+    } else if (sortBy === "rating-asc") {
+      sorted.sort((a, b) =>
+        a.rating !== b.rating ? a.rating - b.rating : a.reviewCount - b.reviewCount
+      );
+    } else if (sortBy === "featured") {
+      sorted.sort((a, b) => Number(b.featured) - Number(a.featured));
+    }
+    return sorted;
+  }, [products, query, categoryFilter, stockFilter, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -198,7 +229,7 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [query, categoryFilter, stockFilter]);
+  }, [query, categoryFilter, stockFilter, sortBy]);
 
   function openCreateForm() {
     setEditingId(null);
@@ -228,6 +259,8 @@ export default function AdminProductsPage() {
       images: product.images,
       stock: String(product.stock),
       featured: product.featured,
+      rating: String(product.rating ?? 4.7),
+      reviewCount: String(product.reviewCount ?? 24),
     });
     setCustomModelInput("");
     setManualImageUrl("");
@@ -253,6 +286,8 @@ export default function AdminProductsPage() {
       images: [...product.images],
       stock: String(product.stock),
       featured: false,
+      rating: String(product.rating ?? 4.7),
+      reviewCount: String(product.reviewCount ?? 0),
     });
     setCustomModelInput("");
     setManualImageUrl("");
@@ -536,9 +571,21 @@ export default function AdminProductsPage() {
       ? parseFloat(form.compareAtPrice)
       : null;
     const stock = parseInt(form.stock, 10);
+    const rating = form.rating.trim() ? parseFloat(form.rating) : 4.7;
+    const reviewCount = form.reviewCount.trim()
+      ? parseInt(form.reviewCount, 10)
+      : 24;
 
     if (Number.isNaN(price) || price <= 0) {
       setFormError("Price must be a valid positive number.");
+      return;
+    }
+    if (Number.isNaN(rating) || rating < 0 || rating > 5) {
+      setFormError("Rating must be between 0 and 5.");
+      return;
+    }
+    if (Number.isNaN(reviewCount) || reviewCount < 0) {
+      setFormError("Review count cannot be negative.");
       return;
     }
     if (form.images.length === 0) {
@@ -568,6 +615,8 @@ export default function AdminProductsPage() {
       images: form.images,
       stock: Number.isNaN(stock) ? 0 : stock,
       featured: form.featured,
+      rating: Number(rating.toFixed(1)),
+      reviewCount,
     };
 
     setSavingForm(true);
@@ -665,7 +714,24 @@ export default function AdminProductsPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <ArrowUpDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-apple-secondary" />
+                <select
+                  aria-label="Sort products"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as AdminSortOption)}
+                  className="rounded-full border border-black/10 bg-white py-1.5 pl-8 pr-3.5 text-xs font-medium text-apple-ink outline-none focus:border-apple-blue"
+                >
+                  <option value="newest">Sort: Newest</option>
+                  <option value="featured">Sort: Featured</option>
+                  <option value="rating-desc">Rating: High to Low</option>
+                  <option value="rating-asc">Rating: Low to High</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
+              </div>
+
               <label
                 htmlFor="stock-filter"
                 className="text-xs font-medium text-apple-secondary"
@@ -834,6 +900,7 @@ export default function AdminProductsPage() {
                     <th className="px-4 py-3.5 font-medium">Product</th>
                     <th className="px-4 py-3.5 font-medium">Category</th>
                     <th className="px-4 py-3.5 font-medium">Price</th>
+                    <th className="px-4 py-3.5 font-medium">Rating</th>
                     <th className="px-4 py-3.5 font-medium">Inline Stock</th>
                     <th className="px-4 py-3.5 font-medium text-right">
                       Actions
@@ -921,6 +988,16 @@ export default function AdminProductsPage() {
                             {formatPrice(product.compareAtPrice)}
                           </span>
                         )}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-apple-ink">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                          {product.rating.toFixed(1)}
+                        </span>
+                        <span className="ml-1 text-[11px] text-apple-muted">
+                          ({product.reviewCount})
+                        </span>
                       </td>
 
                       <td className="px-4 py-4">
@@ -1215,6 +1292,43 @@ export default function AdminProductsPage() {
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-apple-ink">
+                    Rating (0.0 – 5.0)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="5"
+                    value={form.rating}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, rating: e.target.value }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-black/10 bg-apple-surface px-3.5 py-2.5 text-sm text-apple-ink outline-none focus:border-apple-blue focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-apple-ink">
+                    Review Count
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.reviewCount}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        reviewCount: e.target.value,
+                      }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-black/10 bg-apple-surface px-3.5 py-2.5 text-sm text-apple-ink outline-none focus:border-apple-blue focus:bg-white"
+                  />
                 </div>
               </div>
 

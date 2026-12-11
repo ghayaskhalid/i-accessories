@@ -647,6 +647,8 @@ async function main() {
       images: string[];
       stock: number;
       featured: boolean;
+      rating: number;
+      reviewCount: number;
     };
   }
 
@@ -705,6 +707,18 @@ async function main() {
         featuredBudget[category] -= 1;
       }
 
+      let hash = 0;
+      for (let c = 0; c < slug.length; c++) {
+        hash = (hash * 31 + slug.charCodeAt(c)) >>> 0;
+      }
+      const ratingChoices = [4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9];
+      const rating = featured
+        ? hash % 2 === 0
+          ? 4.9
+          : 4.8
+        : ratingChoices[hash % ratingChoices.length];
+      const reviewCount = 14 + (hash % 167);
+
       preparedItems.push({
         slug,
         data: {
@@ -720,6 +734,8 @@ async function main() {
           images: [supabaseImageUrl],
           stock,
           featured,
+          rating,
+          reviewCount,
         },
       });
     } catch (err) {

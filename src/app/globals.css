@@ -16,3 +16,22 @@
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee-tier {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 48s linear infinite;
+}
+
+.marquee-tier-wrap:hover .animate-marquee-tier {
+  animation-play-state: paused;
+}

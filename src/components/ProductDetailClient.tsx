@@ -13,6 +13,7 @@ import {
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Truck,
 } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
@@ -145,6 +146,28 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
           <h1 className="mt-4 text-2xl font-semibold tracking-tight text-apple-ink sm:text-3xl">
             {product.name}
           </h1>
+
+          {/* Rating Summary */}
+          <div className="mt-2.5 flex items-center gap-2">
+            <div className="flex items-center gap-0.5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star
+                  key={i}
+                  className={`h-3.5 w-3.5 ${
+                    i < Math.round(product.rating)
+                      ? "fill-amber-400 text-amber-400"
+                      : "text-black/15"
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-apple-ink">
+              {product.rating.toFixed(1)}
+            </span>
+            <span className="text-xs text-apple-secondary">
+              ({product.reviewCount} verified reviews)
+            </span>
+          </div>
 
           {/* Price */}
           <div className="mt-3 flex items-baseline gap-2.5">

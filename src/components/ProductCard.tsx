@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { ProductImage } from "@/components/ProductImage";
@@ -99,6 +99,16 @@ export function ProductCard({
         <p className="mt-1.5 text-xs text-apple-secondary">
           {formatCompatibleSummary(product.compatibleModels, activeModelFilter)}
         </p>
+
+        <div className="mt-2 flex items-center gap-1.5 text-xs">
+          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+          <span className="font-semibold text-apple-ink">
+            {product.rating.toFixed(1)}
+          </span>
+          <span className="text-[11px] text-apple-muted">
+            ({product.reviewCount})
+          </span>
+        </div>
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-5">
           <div className="flex items-baseline gap-2">

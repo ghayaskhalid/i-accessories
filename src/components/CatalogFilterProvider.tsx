@@ -2,7 +2,12 @@
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 
-export type SortOption = "featured" | "price-asc" | "price-desc";
+export type SortOption =
+  | "featured"
+  | "price-asc"
+  | "price-desc"
+  | "rating-desc"
+  | "rating-asc";
 
 interface CatalogFilterContextValue {
   category: string;

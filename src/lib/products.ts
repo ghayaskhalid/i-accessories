@@ -21,6 +21,8 @@ export function serializeProduct(product: Product): ProductDTO {
     images: product.images,
     stock: product.stock,
     featured: product.featured,
+    rating: Number(product.rating ?? 4.7),
+    reviewCount: product.reviewCount ?? 0,
     createdAt: product.createdAt.toISOString(),
   };
 }
@@ -69,6 +71,12 @@ export async function getProducts(
         break;
       case "price-desc":
         orderBy = [{ price: "desc" }];
+        break;
+      case "rating-desc":
+        orderBy = [{ rating: "desc" }, { reviewCount: "desc" }];
+        break;
+      case "rating-asc":
+        orderBy = [{ rating: "asc" }, { reviewCount: "asc" }];
         break;
       case "newest":
         orderBy = [{ createdAt: "desc" }];
