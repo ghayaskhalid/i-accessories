@@ -15,10 +15,10 @@ export function Footer() {
             </div>
             <div>
               <h3 className="text-sm font-semibold text-apple-ink">
-                Secure PayPal Checkout
+                Secure Card &amp; PayPal Checkout
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-apple-secondary">
-                Encrypted PayPal Orders v2 processing with server-verified pricing and buyer protection.
+                Pay by debit or credit card with encrypted PayPal Orders v2 processing and buyer protection.
               </p>
             </div>
           </div>

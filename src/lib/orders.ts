@@ -205,6 +205,7 @@ export async function createPendingCheckoutOrder(
     shippingFee: priced.shippingFee,
     totalAmount: priced.totalAmount,
     items: priced.snapshots,
+    shippingAddress,
   });
 
   const created = await prisma.order.create({

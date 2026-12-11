@@ -1,5 +1,72 @@
 import { STORE_CONFIG } from "@/config/store";
-import type { OrderItemSnapshot } from "@/types/store";
+import type { OrderItemSnapshot, ShippingAddress } from "@/types/store";
+
+const COUNTRY_NAME_TO_ISO: Record<string, string> = {
+  "united states": "US",
+  "united states of america": "US",
+  usa: "US",
+  us: "US",
+  "united arab emirates": "AE",
+  uae: "AE",
+  "united kingdom": "GB",
+  uk: "GB",
+  "great britain": "GB",
+  england: "GB",
+  canada: "CA",
+  australia: "AU",
+  "new zealand": "NZ",
+  "saudi arabia": "SA",
+  ksa: "SA",
+  qatar: "QA",
+  kuwait: "KW",
+  bahrain: "BH",
+  oman: "OM",
+  jordan: "JO",
+  egypt: "EG",
+  india: "IN",
+  pakistan: "PK",
+  singapore: "SG",
+  malaysia: "MY",
+  japan: "JP",
+  "south korea": "KR",
+  china: "CN",
+  "hong kong": "HK",
+  germany: "DE",
+  france: "FR",
+  italy: "IT",
+  spain: "ES",
+  netherlands: "NL",
+  belgium: "BE",
+  switzerland: "CH",
+  austria: "AT",
+  sweden: "SE",
+  norway: "NO",
+  denmark: "DK",
+  finland: "FI",
+  ireland: "IE",
+  portugal: "PT",
+  poland: "PL",
+  greece: "GR",
+  turkey: "TR",
+  brazil: "BR",
+  mexico: "MX",
+  argentina: "AR",
+  "south africa": "ZA",
+  nigeria: "NG",
+  philippines: "PH",
+  indonesia: "ID",
+  thailand: "TH",
+  vietnam: "VN",
+};
+
+export function toIsoCountryCode(country: string): string | null {
+  const trimmed = country.trim();
+  if (/^[A-Za-z]{2}$/.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
+  const normalized = trimmed.toLowerCase().replace(/\s+/g, " ");
+  return COUNTRY_NAME_TO_ISO[normalized] ?? null;
+}
 
 export function getPayPalApiBase(): string {
   const configured = process.env.PAYPAL_API_BASE?.trim();
@@ -64,6 +131,7 @@ export async function createPayPalOrder(params: {
   shippingFee: number;
   totalAmount: number;
   items: OrderItemSnapshot[];
+  shippingAddress?: ShippingAddress;
 }): Promise<{ id: string; mode: "paypal" | "demo" }> {
   if (!isPayPalConfigured()) {
     const suffix = Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -95,6 +163,33 @@ export async function createPayPalOrder(params: {
     };
   }
 
+  const isoCountry = params.shippingAddress
+    ? toIsoCountryCode(params.shippingAddress.country)
+    : null;
+
+  const shippingPayload =
+    params.shippingAddress && isoCountry
+      ? {
+          name: {
+            full_name: params.shippingAddress.fullName.slice(0, 300),
+          },
+          address: {
+            address_line_1: params.shippingAddress.line1.slice(0, 300),
+            ...(params.shippingAddress.line2?.trim()
+              ? {
+                  address_line_2: params.shippingAddress.line2
+                    .trim()
+                    .slice(0, 300),
+                }
+              : {}),
+            admin_area_2: params.shippingAddress.city.slice(0, 120),
+            admin_area_1: params.shippingAddress.state.slice(0, 300),
+            postal_code: params.shippingAddress.postalCode.slice(0, 60),
+            country_code: isoCountry,
+          },
+        }
+      : undefined;
+
   const response = await fetch(`${getPayPalApiBase()}/v2/checkout/orders`, {
     method: "POST",
     headers: {
@@ -103,11 +198,20 @@ export async function createPayPalOrder(params: {
     },
     body: JSON.stringify({
       intent: "CAPTURE",
+      application_context: {
+        brand_name: STORE_CONFIG.storeName,
+        landing_page: "BILLING",
+        user_action: "PAY_NOW",
+        shipping_preference: shippingPayload
+          ? "SET_PROVIDED_ADDRESS"
+          : "NO_SHIPPING",
+      },
       purchase_units: [
         {
           reference_id: params.orderNumber,
           custom_id: params.orderNumber,
           description: `${STORE_CONFIG.storeName} Order ${params.orderNumber}`,
+          ...(shippingPayload ? { shipping: shippingPayload } : {}),
           amount: {
             currency_code: currency,
             value: params.totalAmount.toFixed(2),

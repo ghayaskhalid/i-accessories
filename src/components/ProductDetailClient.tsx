@@ -301,7 +301,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             disabled={product.stock <= 0}
             className="mt-3 flex w-full items-center justify-center rounded-full border border-black/10 bg-white px-6 py-2.5 text-sm font-medium text-apple-ink transition hover:border-black/25 hover:bg-apple-surface disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Buy Now with PayPal
+            Buy Now with Card
           </button>
 
           {/* Technical Highlights List */}
@@ -326,7 +326,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
           <div className="mt-6 grid grid-cols-3 gap-2 border-t border-black/[0.08] pt-6 text-[11px] text-apple-secondary">
             <div className="flex flex-col items-center rounded-xl bg-apple-surface p-2.5 text-center">
               <ShieldCheck className="h-4 w-4 text-apple-ink" />
-              <span className="mt-1 font-medium text-apple-ink">PayPal Safe</span>
+              <span className="mt-1 font-medium text-apple-ink">Card &amp; PayPal</span>
             </div>
             <div className="flex flex-col items-center rounded-xl bg-apple-surface p-2.5 text-center">
               <Truck className="h-4 w-4 text-apple-ink" />
