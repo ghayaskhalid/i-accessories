@@ -118,7 +118,7 @@ export async function sendOrderConfirmationEmail(
             order.shippingAddress.line1
           )}, ${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(
       order.shippingAddress.state
-    )} ${escapeHtml(order.shippingAddress.postalCode)}, ${escapeHtml(
+    )} ${escapeHtml(order.shippingAddress.postalCode ?? "")}, ${escapeHtml(
       order.shippingAddress.country
     )}
         </p>

@@ -59,6 +59,35 @@ const COUNTRY_NAME_TO_ISO: Record<string, string> = {
   vietnam: "VN",
 };
 
+// Countries where PayPal Orders v2 accepts shipping.address without postal_code
+const NO_POSTAL_CODE_COUNTRIES = new Set([
+  "AE",
+  "QA",
+  "KW",
+  "BH",
+  "OM",
+  "HK",
+  "MO",
+  "IE",
+  "AW",
+  "BS",
+  "BZ",
+  "BO",
+  "CM",
+  "DJ",
+  "FJ",
+  "GH",
+  "GY",
+  "JM",
+  "KE",
+  "PA",
+  "RW",
+  "SC",
+  "TZ",
+  "TT",
+  "UG",
+]);
+
 export function toIsoCountryCode(country: string): string | null {
   const trimmed = country.trim();
   if (/^[A-Za-z]{2}$/.test(trimmed)) {
@@ -173,6 +202,7 @@ export async function createPayPalOrder(params: {
   totalAmount: number;
   items: OrderItemSnapshot[];
   shippingAddress?: ShippingAddress;
+  paymentMethod?: "card" | "paypal";
 }): Promise<{ id: string; mode: "paypal" | "demo" }> {
   if (!isPayPalConfigured()) {
     const suffix = Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -207,9 +237,14 @@ export async function createPayPalOrder(params: {
   const isoCountry = params.shippingAddress
     ? toIsoCountryCode(params.shippingAddress.country)
     : null;
+  const cleanPostal = params.shippingAddress?.postalCode?.trim() ?? "";
+  const canSendAddressWithoutPostal =
+    Boolean(isoCountry) && NO_POSTAL_CODE_COUNTRIES.has(isoCountry!);
 
   const shippingPayload =
-    params.shippingAddress && isoCountry
+    params.shippingAddress &&
+    isoCountry &&
+    (cleanPostal.length > 0 || canSendAddressWithoutPostal)
       ? {
           name: {
             full_name: params.shippingAddress.fullName.slice(0, 300),
@@ -225,7 +260,7 @@ export async function createPayPalOrder(params: {
               : {}),
             admin_area_2: params.shippingAddress.city.slice(0, 120),
             admin_area_1: params.shippingAddress.state.slice(0, 300),
-            postal_code: params.shippingAddress.postalCode.slice(0, 60),
+            ...(cleanPostal ? { postal_code: cleanPostal.slice(0, 60) } : {}),
             country_code: isoCountry,
           },
         }
@@ -241,7 +276,8 @@ export async function createPayPalOrder(params: {
       intent: "CAPTURE",
       application_context: {
         brand_name: STORE_CONFIG.storeName,
-        landing_page: "BILLING",
+        landing_page:
+          params.paymentMethod === "paypal" ? "LOGIN" : "BILLING",
         user_action: "PAY_NOW",
         shipping_preference: shippingPayload
           ? "SET_PROVIDED_ADDRESS"

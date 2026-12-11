@@ -34,8 +34,12 @@ type ShippingFormState = {
   country: string;
 };
 
-type RequiredShippingKey = Exclude<keyof ShippingFormState, "line2">;
+type RequiredShippingKey = Exclude<
+  keyof ShippingFormState,
+  "line2" | "postalCode"
+>;
 type FieldErrors = Partial<Record<keyof ShippingFormState, string>>;
+type PaymentMethodMode = "card" | "paypal";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -58,7 +62,10 @@ export default function CheckoutPage() {
   const latestShippingRef = useRef<ReturnType<typeof shippingAddressSchema.parse> | null>(null);
   const latestItemsRef = useRef(items);
   const latestDiscountCodeRef = useRef<string | null>(null);
+  const latestPaymentMethodRef = useRef<PaymentMethodMode>("card");
   const [promoInput, setPromoInput] = useState("");
+  const [paymentMethod, setPaymentMethod] =
+    useState<PaymentMethodMode>("card");
 
   const [form, setForm] = useState<ShippingFormState>({
     fullName: "",
@@ -119,6 +126,7 @@ export default function CheckoutPage() {
   latestItemsRef.current = items;
   latestDiscountCodeRef.current =
     discountAmount > 0 && appliedDiscount ? appliedDiscount.code : null;
+  latestPaymentMethodRef.current = paymentMethod;
 
   async function handleApplyPromo(e: FormEvent) {
     e.preventDefault();
@@ -145,7 +153,6 @@ export default function CheckoutPage() {
       "line1",
       "city",
       "state",
-      "postalCode",
       "country",
     ];
     const nextTouched: Partial<Record<keyof ShippingFormState, boolean>> = {};
@@ -172,6 +179,7 @@ export default function CheckoutPage() {
       body: JSON.stringify({
         shippingAddress: shippingData,
         discountCode: latestDiscountCodeRef.current,
+        paymentMethod: latestPaymentMethodRef.current,
         items: currentItems.map((item) => ({
           productId: item.productId,
           selectedModel: item.selectedModel,
@@ -467,7 +475,7 @@ export default function CheckoutPage() {
                 htmlFor="checkout-postalCode"
                 className="block text-xs font-medium text-apple-ink"
               >
-                Postal Code *
+                Postal Code / P.O. Box (Optional)
               </label>
               <input
                 id="checkout-postalCode"
@@ -476,7 +484,7 @@ export default function CheckoutPage() {
                 value={form.postalCode}
                 onChange={(e) => updateField("postalCode", e.target.value)}
                 onBlur={() => handleBlur("postalCode")}
-                placeholder="94107"
+                placeholder="Optional (leave blank if not applicable)"
                 className={inputClass("postalCode")}
               />
               {touched.postalCode && validation.errors.postalCode && (
@@ -637,16 +645,61 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* Card-First Checkout Section (Settled via PayPal Business) */}
+            {/* Payment Method Selector + PayPal / Card Buttons */}
             <div className="mt-6 border-t border-black/[0.08] pt-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-apple-ink">
-                  Step 2 · Debit or Credit Card
+                  Step 2 · Payment Method
                 </h3>
                 <span className="inline-flex items-center gap-1 text-[11px] text-apple-secondary">
                   <CreditCard className="h-3.5 w-3.5 text-apple-blue" />
-                  Visa · Mastercard · Amex
+                  Card &amp; PayPal
                 </span>
+              </div>
+
+              {/* Customer Payment Mode Selector */}
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod("card");
+                    setServerError(null);
+                  }}
+                  className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
+                    paymentMethod === "card"
+                      ? "border-apple-ink bg-white ring-1 ring-apple-ink"
+                      : "border-black/10 bg-white/70 hover:border-black/25"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-apple-ink">
+                    <CreditCard className="h-3.5 w-3.5 text-apple-blue" />
+                    Debit / Credit Card
+                  </span>
+                  <span className="mt-0.5 text-[10px] text-apple-secondary">
+                    Visa, Mastercard, Amex
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod("paypal");
+                    setServerError(null);
+                  }}
+                  className={`flex flex-col items-start rounded-2xl border p-3 text-left transition ${
+                    paymentMethod === "paypal"
+                      ? "border-[#0070BA] bg-white ring-1 ring-[#0070BA]"
+                      : "border-black/10 bg-white/70 hover:border-black/25"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-apple-ink">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#0070BA]" />
+                    PayPal
+                  </span>
+                  <span className="mt-0.5 text-[10px] text-apple-secondary">
+                    PayPal wallet &amp; balance
+                  </span>
+                </button>
               </div>
 
               {!validation.isValid ? (
@@ -655,10 +708,14 @@ export default function CheckoutPage() {
                     <Lock className="h-4 w-4" />
                   </div>
                   <p className="mt-2.5 text-xs font-semibold text-apple-ink">
-                    Card Payment Locked
+                    Payment Locked
                   </p>
                   <p className="mt-1 text-[11px] leading-relaxed text-apple-secondary">
-                    Complete all required shipping details on the left to pay with your Debit or Credit Card (processed securely via PayPal).
+                    Complete all required shipping details on the left to unlock{" "}
+                    {paymentMethod === "card"
+                      ? "Debit / Credit Card checkout"
+                      : "PayPal checkout"}
+                    .
                   </p>
                   <button
                     type="button"
@@ -672,7 +729,9 @@ export default function CheckoutPage() {
               ) : (
                 <div className="mt-3 rounded-2xl border border-black/[0.08] bg-white p-4">
                   <p className="mb-3 text-center text-[11px] text-apple-secondary">
-                    Pay with any debit or credit card — no PayPal account required. Funds settle directly to {STORE_CONFIG.storeName}&apos;s PayPal merchant account.
+                    {paymentMethod === "card"
+                      ? `Pay with any debit or credit card (no PayPal account needed). Processed securely via ${STORE_CONFIG.storeName} PayPal Merchant.`
+                      : `Sign in to PayPal to complete your order securely.`}
                   </p>
 
                   {statusMessage && (
@@ -691,96 +750,144 @@ export default function CheckoutPage() {
                         disableFunding: "paylater,venmo",
                       }}
                     >
-                      <PayPalButtons
-                        fundingSource={FUNDING.CARD}
-                        style={{
-                          layout: "vertical",
-                          shape: "pill",
-                          color: "black",
-                        }}
-                        forceReRender={[total]}
-                        createOrder={async () => {
-                          try {
-                            return await createServerPayPalOrder();
-                          } catch (err) {
-                            setServerError(
-                              err instanceof Error
-                                ? err.message
-                                : "Unable to start card checkout"
-                            );
-                            setStatusMessage(null);
-                            throw err;
-                          }
-                        }}
-                        onApprove={async (data) => {
-                          try {
-                            await captureServerPayPalOrder(data.orderID);
-                          } catch (err) {
-                            setServerError(
-                              err instanceof Error
-                                ? err.message
-                                : "Card payment capture failed"
-                            );
-                            setStatusMessage(null);
-                          }
-                        }}
-                        onError={(err) => {
-                          setServerError(
-                            err instanceof Error
-                              ? err.message
-                              : "Card checkout encountered an error."
-                          );
-                          setStatusMessage(null);
-                        }}
-                      >
-                        {/* Fallback if standalone CARD funding is ineligible in buyer region */}
-                        <div>
-                          <p className="mb-2 text-center text-[11px] text-apple-secondary">
-                            Use PayPal Guest Checkout below to pay with your Debit or Credit Card:
-                          </p>
-                          <PayPalButtons
-                            style={{
-                              layout: "vertical",
-                              shape: "pill",
-                              label: "pay",
-                            }}
-                            forceReRender={[total]}
-                            createOrder={async () => {
-                              try {
-                                return await createServerPayPalOrder();
-                              } catch (err) {
-                                setServerError(
-                                  err instanceof Error
-                                    ? err.message
-                                    : "Unable to start checkout"
-                                );
-                                setStatusMessage(null);
-                                throw err;
-                              }
-                            }}
-                            onApprove={async (data) => {
-                              try {
-                                await captureServerPayPalOrder(data.orderID);
-                              } catch (err) {
-                                setServerError(
-                                  err instanceof Error
-                                    ? err.message
-                                    : "Payment capture failed"
-                                );
-                                setStatusMessage(null);
-                              }
-                            }}
-                            onError={(err) => {
+                      {paymentMethod === "card" ? (
+                        <PayPalButtons
+                          key="card-button"
+                          fundingSource={FUNDING.CARD}
+                          style={{
+                            layout: "vertical",
+                            shape: "pill",
+                            color: "black",
+                          }}
+                          forceReRender={[total, paymentMethod]}
+                          createOrder={async () => {
+                            try {
+                              return await createServerPayPalOrder();
+                            } catch (err) {
                               setServerError(
                                 err instanceof Error
                                   ? err.message
-                                  : "Checkout encountered an error."
+                                  : "Unable to start card checkout"
                               );
                               setStatusMessage(null);
-                            }}
-                          />
-                        </div>
-                      </PayPalButtons>
+                              throw err;
+                            }
+                          }}
+                          onApprove={async (data) => {
+                            try {
+                              await captureServerPayPalOrder(data.orderID);
+                            } catch (err) {
+                              setServerError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Card payment capture failed"
+                              );
+                              setStatusMessage(null);
+                            }
+                          }}
+                          onError={(err) => {
+                            setServerError(
+                              err instanceof Error
+                                ? err.message
+                                : "Card checkout encountered an error."
+                            );
+                            setStatusMessage(null);
+                          }}
+                        >
+                          {/* Fallback if standalone CARD funding is ineligible in buyer region */}
+                          <div>
+                            <p className="mb-2 text-center text-[11px] text-apple-secondary">
+                              Use PayPal Guest Checkout below to pay with your Debit or Credit Card:
+                            </p>
+                            <PayPalButtons
+                              key="card-fallback-button"
+                              style={{
+                                layout: "vertical",
+                                shape: "pill",
+                                label: "pay",
+                              }}
+                              forceReRender={[total, paymentMethod]}
+                              createOrder={async () => {
+                                try {
+                                  return await createServerPayPalOrder();
+                                } catch (err) {
+                                  setServerError(
+                                    err instanceof Error
+                                      ? err.message
+                                      : "Unable to start checkout"
+                                  );
+                                  setStatusMessage(null);
+                                  throw err;
+                                }
+                              }}
+                              onApprove={async (data) => {
+                                try {
+                                  await captureServerPayPalOrder(data.orderID);
+                                } catch (err) {
+                                  setServerError(
+                                    err instanceof Error
+                                      ? err.message
+                                      : "Payment capture failed"
+                                  );
+                                  setStatusMessage(null);
+                                }
+                              }}
+                              onError={(err) => {
+                                setServerError(
+                                  err instanceof Error
+                                    ? err.message
+                                    : "Checkout encountered an error."
+                                );
+                                setStatusMessage(null);
+                              }}
+                            />
+                          </div>
+                        </PayPalButtons>
+                      ) : (
+                        <PayPalButtons
+                          key="paypal-wallet-button"
+                          fundingSource={FUNDING.PAYPAL}
+                          style={{
+                            layout: "vertical",
+                            shape: "pill",
+                            label: "paypal",
+                          }}
+                          forceReRender={[total, paymentMethod]}
+                          createOrder={async () => {
+                            try {
+                              return await createServerPayPalOrder();
+                            } catch (err) {
+                              setServerError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Unable to start PayPal checkout"
+                              );
+                              setStatusMessage(null);
+                              throw err;
+                            }
+                          }}
+                          onApprove={async (data) => {
+                            try {
+                              await captureServerPayPalOrder(data.orderID);
+                            } catch (err) {
+                              setServerError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "PayPal payment capture failed"
+                              );
+                              setStatusMessage(null);
+                            }
+                          }}
+                          onError={(err) => {
+                            setServerError(
+                              err instanceof Error
+                                ? err.message
+                                : "PayPal checkout encountered an error."
+                            );
+                            setStatusMessage(null);
+                          }}
+                        />
+                      )}
                     </PayPalScriptProvider>
                   ) : (
                     <div>
@@ -788,12 +895,18 @@ export default function CheckoutPage() {
                         type="button"
                         onClick={handleDemoPayPalCheckout}
                         disabled={submitting}
-                        className="flex w-full items-center justify-center gap-2 rounded-full bg-apple-ink px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
+                        className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white transition disabled:opacity-50 ${
+                          paymentMethod === "paypal"
+                            ? "bg-[#0070BA] hover:bg-[#005EA6]"
+                            : "bg-apple-ink hover:bg-neutral-800"
+                        }`}
                       >
                         <CreditCard className="h-4 w-4" />
                         <span>
                           {submitting
-                            ? "Processing Card Payment..."
+                            ? "Processing Payment..."
+                            : paymentMethod === "paypal"
+                            ? `Pay ${formatPrice(total)} with PayPal (Demo)`
                             : `Pay ${formatPrice(total)} by Card (Demo)`}
                         </span>
                       </button>
@@ -803,7 +916,7 @@ export default function CheckoutPage() {
                           NEXT_PUBLIC_PAYPAL_CLIENT_ID
                         </code>{" "}
                         in <code className="font-mono text-apple-ink">.env</code>{" "}
-                        for live Debit/Credit Card payments via PayPal.
+                        for live Debit/Credit Card &amp; PayPal payments.
                       </p>
                     </div>
                   )}

@@ -48,7 +48,7 @@ export const shippingAddressSchema = z.object({
     .trim()
     .min(2, "State / Province / Emirate is required")
     .max(80),
-  postalCode: z.string().trim().min(3, "Postal code is required").max(24),
+  postalCode: z.string().trim().max(24).optional().or(z.literal("")),
   country: z.string().trim().min(2, "Country is required").max(80),
 });
 
@@ -65,6 +65,7 @@ export const createOrderSchema = z.object({
     .min(1, "Your cart must contain at least one item")
     .max(25),
   discountCode: z.string().trim().max(40).optional().nullable(),
+  paymentMethod: z.enum(["card", "paypal"]).optional().default("card"),
 });
 
 export const discountValidateSchema = z.object({

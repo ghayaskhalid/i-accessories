@@ -195,7 +195,7 @@ export async function createPendingCheckoutOrder(
   paypalOrderId: string;
   mode: "paypal" | "demo";
 }> {
-  const { shippingAddress, items, discountCode } = input;
+  const { shippingAddress, items, discountCode, paymentMethod } = input;
   const priced = await priceAndValidateOrderItems(items, prisma, discountCode);
   const orderNumber = await generateNextOrderNumber();
   const paypal = await createPayPalOrder({
@@ -206,6 +206,7 @@ export async function createPendingCheckoutOrder(
     totalAmount: priced.totalAmount,
     items: priced.snapshots,
     shippingAddress,
+    paymentMethod,
   });
 
   const created = await prisma.order.create({
