@@ -987,11 +987,16 @@ export default function CheckoutPage() {
                 </div>
               ) : (
                 <div className="mt-3 rounded-2xl border border-black/[0.08] bg-white p-4">
-                  <p className="mb-3 text-center text-[11px] text-apple-secondary">
+                  <p className="mb-2 text-center text-[11px] text-apple-secondary">
                     {paymentMethod === "card"
                       ? `Pay with any debit or credit card (no PayPal account needed). Processed securely via ${STORE_CONFIG.storeName} PayPal Merchant.`
                       : `Sign in to PayPal to complete your order securely.`}
                   </p>
+                  {paymentMethod === "card" && (
+                    <p className="mb-3 rounded-xl bg-apple-surface px-3 py-2 text-center text-[11px] text-apple-secondary">
+                      Tip: PayPal&apos;s card form validates a Billing PO Box / Postal Code for card verification — enter <strong className="font-mono text-apple-ink">00000</strong> if you do not have one.
+                    </p>
+                  )}
 
                   {statusMessage && (
                     <p className="mb-3 text-center text-xs font-medium text-apple-blue">

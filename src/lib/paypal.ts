@@ -297,28 +297,56 @@ export async function createPayPalOrder(params: {
   const canSendAddressWithoutPostal =
     Boolean(isoCountry) && NO_POSTAL_CODE_COUNTRIES.has(isoCountry!);
 
-  const shippingPayload =
+  const cleanNameParts =
+    params.shippingAddress?.fullName.trim().split(/\s+/).filter(Boolean) ?? [];
+  const givenName = cleanNameParts[0]?.slice(0, 140) || undefined;
+  const surname =
+    cleanNameParts.length > 1
+      ? cleanNameParts.slice(1).join(" ").slice(0, 140)
+      : undefined;
+
+  const payerAddress =
     params.shippingAddress &&
     isoCountry &&
     (cleanPostal.length > 0 || canSendAddressWithoutPostal)
       ? {
+          address_line_1: params.shippingAddress.line1.slice(0, 300),
+          ...(params.shippingAddress.line2?.trim()
+            ? {
+                address_line_2: params.shippingAddress.line2
+                  .trim()
+                  .slice(0, 300),
+              }
+            : {}),
+          admin_area_2: params.shippingAddress.city.slice(0, 120),
+          admin_area_1: params.shippingAddress.state.slice(0, 300),
+          ...(cleanPostal ? { postal_code: cleanPostal.slice(0, 60) } : {}),
+          country_code: isoCountry,
+        }
+      : undefined;
+
+  const payerPayload = params.shippingAddress
+    ? {
+        email_address: params.shippingAddress.email.trim(),
+        ...(givenName
+          ? {
+              name: {
+                given_name: givenName,
+                ...(surname ? { surname } : {}),
+              },
+            }
+          : {}),
+        ...(payerAddress ? { address: payerAddress } : {}),
+      }
+    : undefined;
+
+  const shippingPayload =
+    params.shippingAddress && payerAddress
+      ? {
           name: {
             full_name: params.shippingAddress.fullName.slice(0, 300),
           },
-          address: {
-            address_line_1: params.shippingAddress.line1.slice(0, 300),
-            ...(params.shippingAddress.line2?.trim()
-              ? {
-                  address_line_2: params.shippingAddress.line2
-                    .trim()
-                    .slice(0, 300),
-                }
-              : {}),
-            admin_area_2: params.shippingAddress.city.slice(0, 120),
-            admin_area_1: params.shippingAddress.state.slice(0, 300),
-            ...(cleanPostal ? { postal_code: cleanPostal.slice(0, 60) } : {}),
-            country_code: isoCountry,
-          },
+          address: payerAddress,
         }
       : undefined;
 
@@ -330,6 +358,7 @@ export async function createPayPalOrder(params: {
     },
     body: JSON.stringify({
       intent: "CAPTURE",
+      ...(payerPayload ? { payer: payerPayload } : {}),
       application_context: {
         brand_name: STORE_CONFIG.storeName,
         landing_page:
