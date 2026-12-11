@@ -87,12 +87,15 @@ export function getPayPalApiBase(): string {
     : "https://api-m.sandbox.paypal.com";
 }
 
+function sanitizeEnvSecret(value: string | undefined): string {
+  return (value ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
 function getPayPalCredentials(): { clientId: string; clientSecret: string } | null {
   const clientId =
-    process.env.PAYPAL_CLIENT_ID?.trim() ||
-    process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim() ||
-    "";
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET?.trim() || "";
+    sanitizeEnvSecret(process.env.PAYPAL_CLIENT_ID) ||
+    sanitizeEnvSecret(process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID);
+  const clientSecret = sanitizeEnvSecret(process.env.PAYPAL_CLIENT_SECRET);
 
   if (!clientId || !clientSecret) {
     return null;
@@ -113,8 +116,9 @@ export async function getPayPalAccessToken(): Promise<string> {
   const credentials = Buffer.from(
     `${creds.clientId}:${creds.clientSecret}`
   ).toString("base64");
+  const apiBase = getPayPalApiBase();
 
-  const response = await fetch(`${getPayPalApiBase()}/v1/oauth2/token`, {
+  const response = await fetch(`${apiBase}/v1/oauth2/token`, {
     method: "POST",
     headers: {
       Authorization: `Basic ${credentials}`,
@@ -126,6 +130,34 @@ export async function getPayPalAccessToken(): Promise<string> {
 
   if (!response.ok) {
     const body = await response.text();
+    if (response.status === 401 && !apiBase.includes("sandbox")) {
+      try {
+        const sandboxProbe = await fetch(
+          "https://api-m.sandbox.paypal.com/v1/oauth2/token",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Basic ${credentials}`,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: "grant_type=client_credentials",
+            cache: "no-store",
+          }
+        );
+        if (sandboxProbe.ok) {
+          throw new Error(
+            "PayPal credentials belong to Sandbox, while PAYPAL_API_BASE is set to Live (https://api-m.paypal.com). Replace NEXT_PUBLIC_PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET with your Live credentials from developer.paypal.com."
+          );
+        }
+      } catch (probeErr) {
+        if (
+          probeErr instanceof Error &&
+          probeErr.message.includes("belong to Sandbox")
+        ) {
+          throw probeErr;
+        }
+      }
+    }
     throw new Error(`PayPal auth failed (${response.status}): ${body}`);
   }
 

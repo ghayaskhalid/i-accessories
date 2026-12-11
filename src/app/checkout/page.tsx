@@ -79,8 +79,10 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const paypalClientId =
-    process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID?.trim() ?? "";
+  const paypalClientId = (process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID ?? "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
 
   // Redirect to "/" if cart is empty after localStorage hydration
   useEffect(() => {
