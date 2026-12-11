@@ -69,9 +69,18 @@ export function toIsoCountryCode(country: string): string | null {
 }
 
 export function getPayPalApiBase(): string {
-  const configured = process.env.PAYPAL_API_BASE?.trim();
-  if (configured) {
-    return configured.replace(/\/+$/, "");
+  const raw = process.env.PAYPAL_API_BASE?.trim();
+  if (raw) {
+    // Recover clean URL if pasted as a Markdown link like [https://...](https://...)
+    const markdownMatch = raw.match(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/i);
+    const extracted = markdownMatch ? markdownMatch[1] : raw;
+    const cleaned = extracted
+      .trim()
+      .replace(/^["'<]+|["'>]+$/g, "")
+      .replace(/\/+$/, "");
+    if (/^https?:\/\//i.test(cleaned)) {
+      return cleaned;
+    }
   }
   return process.env.PAYPAL_ENV === "live"
     ? "https://api-m.paypal.com"
