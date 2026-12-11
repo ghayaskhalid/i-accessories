@@ -7,12 +7,12 @@ export interface StoreCurrencyConfig {
 export interface CategoryMeta {
   slug:
     | "CASES"
-    | "SCREEN_PROTECTORS"
+    | "IPAD_ACCESSORIES"
+    | "MAC_ACCESSORIES"
     | "CHARGERS"
     | "CABLES"
-    | "MAGSAFE"
-    | "AUDIO"
-    | "WALLETS_ACCESSORIES";
+    | "SCREEN_PROTECTORS"
+    | "AUDIO";
   label: string;
   shortLabel: string;
   description: string;
@@ -52,52 +52,52 @@ export const STORE_CONFIG = {
   categories: [
     {
       slug: "CASES",
-      label: "Cases",
-      shortLabel: "Cases",
+      label: "iPhone Cases",
+      shortLabel: "iPhone Cases",
       description:
-        "Ultra-thin aramid weave, crystal anti-yellowing, and full-grain leather MagSafe protection.",
+        "MagSafe aramid weave, crystal anti-yellowing, and Apple Silicone protection for iPhone.",
+    },
+    {
+      slug: "IPAD_ACCESSORIES",
+      label: "iPad Accessories",
+      shortLabel: "iPad",
+      description:
+        "Folio cases, stylus keyboards, magnetic stands, and rugged covers built for iPad.",
+    },
+    {
+      slug: "MAC_ACCESSORIES",
+      label: "Mac Accessories",
+      shortLabel: "Mac",
+      description:
+        "USB-C multiport hubs, slim laptop sleeves, keyboards, and desktop productivity gear.",
+    },
+    {
+      slug: "CHARGERS",
+      label: "Chargers & Power Banks",
+      shortLabel: "Chargers",
+      description:
+        "GaN wall adapters, MagSafe wireless chargers, and slim high-capacity power banks.",
+    },
+    {
+      slug: "CABLES",
+      label: "Cables & Cords",
+      shortLabel: "Cables",
+      description:
+        "Braided 240W USB-C, Thunderbolt, and MFi Lightning cords built for daily carry.",
     },
     {
       slug: "SCREEN_PROTECTORS",
       label: "Screen Protectors",
       shortLabel: "Screen Protectors",
       description:
-        "Sapphire-infused tempered glass and edge-to-edge privacy shields with dust-free trays.",
-    },
-    {
-      slug: "CHARGERS",
-      label: "Chargers",
-      shortLabel: "Chargers",
-      description:
-        "Compact Gallium Nitride wall adapters and travel power hubs engineered for peak iPhone PD.",
-    },
-    {
-      slug: "CABLES",
-      label: "Cables",
-      shortLabel: "Cables",
-      description:
-        "Kevlar-core 240W USB-C and right-angle gaming cables tested to 35,000+ bends.",
-    },
-    {
-      slug: "MAGSAFE",
-      label: "MagSafe & Power Banks",
-      shortLabel: "MagSafe",
-      description:
-        "Qi2 15W magnetic stands, wireless power banks, and anodized aluminum car mounts.",
+        "Tempered glass, anti-reflective optical films, and camera lens protection shields.",
     },
     {
       slug: "AUDIO",
-      label: "Audio & EarPods",
-      shortLabel: "Audio",
+      label: "Audio & Straps",
+      shortLabel: "Audio & Straps",
       description:
-        "Apple EarPods, USB-C audio adapters, and wireless sound gear tuned for iPhone.",
-    },
-    {
-      slug: "WALLETS_ACCESSORIES",
-      label: "Wallets & Accessories",
-      shortLabel: "Wallets & Gear",
-      description:
-        "Magnetic leather wallets, AirTag holders, tripods, and everyday iPhone carry essentials.",
+        "Apple EarPods, wireless headphones, Apple Watch bands, and carry straps.",
     },
   ] satisfies CategoryMeta[],
 } as const;

@@ -25,6 +25,8 @@ function toSlug(value: string): string {
 interface ProductFormState {
   name: string;
   slug: string;
+  sku: string;
+  barcode: string;
   description: string;
   highlightsText: string;
   price: string;
@@ -39,6 +41,8 @@ interface ProductFormState {
 const EMPTY_FORM: ProductFormState = {
   name: "",
   slug: "",
+  sku: "",
+  barcode: "",
   description: "",
   highlightsText: "",
   price: "",
@@ -115,6 +119,8 @@ export default function AdminProductsPage() {
     setForm({
       name: product.name,
       slug: product.slug,
+      sku: product.sku ?? "",
+      barcode: product.barcode ?? "",
       description: product.description,
       highlightsText: product.highlights.join("\n"),
       price: String(product.price),
@@ -258,6 +264,8 @@ export default function AdminProductsPage() {
     const payload = {
       name: form.name.trim(),
       slug: form.slug.trim(),
+      sku: form.sku.trim() || null,
+      barcode: form.barcode.trim() || null,
       description: form.description.trim(),
       highlights,
       price,
@@ -390,6 +398,13 @@ export default function AdminProductsPage() {
                           <p className="font-mono text-[11px] text-apple-muted">
                             /{product.slug}
                           </p>
+                          {(product.sku || product.barcode) && (
+                            <p className="mt-0.5 font-mono text-[10px] text-apple-secondary">
+                              {product.sku ? `SKU: ${product.sku}` : ""}
+                              {product.sku && product.barcode ? " · " : ""}
+                              {product.barcode ? `UPC/EAN: ${product.barcode}` : ""}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -532,6 +547,38 @@ export default function AdminProductsPage() {
                       }));
                     }}
                     placeholder="apex-600d-aramid-case"
+                    className="mt-1.5 w-full rounded-xl border border-black/10 bg-apple-surface px-3.5 py-2.5 font-mono text-xs text-apple-ink outline-none focus:border-apple-blue focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-apple-ink">
+                    SKU
+                  </label>
+                  <input
+                    type="text"
+                    value={form.sku}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, sku: e.target.value }))
+                    }
+                    placeholder="IACC-CASES-001"
+                    className="mt-1.5 w-full rounded-xl border border-black/10 bg-apple-surface px-3.5 py-2.5 font-mono text-xs text-apple-ink outline-none focus:border-apple-blue focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-apple-ink">
+                    Barcode (EAN-13 / UPC)
+                  </label>
+                  <input
+                    type="text"
+                    value={form.barcode}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, barcode: e.target.value }))
+                    }
+                    placeholder="8901234567890"
                     className="mt-1.5 w-full rounded-xl border border-black/10 bg-apple-surface px-3.5 py-2.5 font-mono text-xs text-apple-ink outline-none focus:border-apple-blue focus:bg-white"
                   />
                 </div>

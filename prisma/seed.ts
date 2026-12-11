@@ -338,7 +338,7 @@ const PRODUCTS = [
     ],
     price: 89.0,
     compareAtPrice: 109.0,
-    category: Category.MAGSAFE,
+    category: Category.CHARGERS,
     compatibleModels: [
       "iPhone 17 Pro Max",
       "iPhone 17 Pro",
@@ -371,7 +371,7 @@ const PRODUCTS = [
     ],
     price: 44.0,
     compareAtPrice: 54.0,
-    category: Category.MAGSAFE,
+    category: Category.AUDIO,
     compatibleModels: [
       "iPhone 17 Pro Max",
       "iPhone 17 Pro",

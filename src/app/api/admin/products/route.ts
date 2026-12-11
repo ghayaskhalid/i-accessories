@@ -61,6 +61,8 @@ export async function POST(request: NextRequest) {
       data: {
         name: parsed.data.name,
         slug: parsed.data.slug,
+        sku: parsed.data.sku?.trim() || null,
+        barcode: parsed.data.barcode?.trim() || null,
         description: parsed.data.description,
         highlights: parsed.data.highlights,
         price: parsed.data.price,

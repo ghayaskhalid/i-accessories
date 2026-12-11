@@ -128,12 +128,18 @@ function CategorySchematicSvg({
             />
           </>
         )}
-        {category === "MAGSAFE" && (
+        {category === "IPAD_ACCESSORIES" && (
           <>
-            <circle cx="80" cy="64" r="32" stroke="#1D1D1F" strokeWidth="2" />
-            <circle cx="80" cy="64" r="20" stroke="#0071E3" strokeWidth="1.75" strokeDasharray="4 3" />
-            <line x1="80" y1="96" x2="80" y2="128" stroke="#86868B" strokeWidth="2.5" />
-            <rect x="48" y="128" width="64" height="10" rx="5" stroke="#1D1D1F" strokeWidth="2" />
+            <rect x="30" y="24" width="100" height="112" rx="12" stroke="#1D1D1F" strokeWidth="2" />
+            <rect x="38" y="32" width="84" height="96" rx="6" stroke="#86868B" strokeWidth="1.5" />
+            <line x1="112" y1="20" x2="132" y2="128" stroke="#0071E3" strokeWidth="2.5" strokeLinecap="round" />
+          </>
+        )}
+        {category === "MAC_ACCESSORIES" && (
+          <>
+            <rect x="26" y="36" width="108" height="72" rx="8" stroke="#1D1D1F" strokeWidth="2" />
+            <path d="M18 114H142" stroke="#1D1D1F" strokeWidth="2.5" strokeLinecap="round" />
+            <rect x="64" y="108" width="32" height="5" rx="2.5" fill="#0071E3" />
           </>
         )}
         {category === "AUDIO" && (
@@ -147,14 +153,6 @@ function CategorySchematicSvg({
             <rect x="34" y="80" width="16" height="34" rx="8" stroke="#1D1D1F" strokeWidth="2" />
             <rect x="110" y="80" width="16" height="34" rx="8" stroke="#1D1D1F" strokeWidth="2" />
             <circle cx="80" cy="96" r="10" stroke="#0071E3" strokeWidth="1.75" strokeDasharray="3 3" />
-          </>
-        )}
-        {category === "WALLETS_ACCESSORIES" && (
-          <>
-            <rect x="46" y="34" width="68" height="92" rx="12" stroke="#1D1D1F" strokeWidth="2" />
-            <path d="M46 62H114" stroke="#86868B" strokeWidth="1.75" />
-            <path d="M68 62C72 70 88 70 92 62" stroke="#0071E3" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="80" cy="95" r="12" stroke="#0071E3" strokeWidth="1.75" strokeDasharray="4 3" />
           </>
         )}
       </svg>

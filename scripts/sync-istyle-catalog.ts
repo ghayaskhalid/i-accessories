@@ -1,7 +1,8 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Category, PrismaClient } from "@prisma/client";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { STORE_CONFIG } from "../src/config/store";
 
 function loadEnvFiles() {
@@ -31,15 +32,21 @@ function loadEnvFiles() {
 
 loadEnvFiles();
 
-const prisma = new PrismaClient();
-
+const prisma = new PrismaClient({
+  datasourceUrl: process.env.DIRECT_URL || process.env.DATABASE_URL,
+});
 const BUCKET_NAME = "product-images";
-const SOURCE_COLLECTION_URL =
-  "https://istyle.ae/collections/iphone-accessories/products.json";
+
+const ENDPOINTS = [
+  "https://istyle.ae/collections/accessories/products.json",
+  "https://istyle.ae/collections/all/products.json",
+];
 
 interface ShopifyVariant {
   id: number;
   title: string;
+  sku: string | null;
+  barcode?: string | null;
   price: string;
   compare_at_price: string | null;
   available: boolean;
@@ -77,13 +84,82 @@ function stripHtml(html: string): string {
   return decodeEntities(html.replace(/<[^>]+>/g, " "));
 }
 
+function generateFallbackSku(slug: string, category: Category): string {
+  const prefixMap: Record<Category, string> = {
+    CASES: "CAS",
+    IPAD_ACCESSORIES: "IPD",
+    MAC_ACCESSORIES: "MAC",
+    CHARGERS: "CHG",
+    CABLES: "CBL",
+    SCREEN_PROTECTORS: "SCR",
+    AUDIO: "AUD",
+  };
+  const hash = crypto
+    .createHash("sha1")
+    .update(slug)
+    .digest("hex")
+    .slice(0, 6)
+    .toUpperCase();
+  return `IACC-${prefixMap[category]}-${hash}`;
+}
+
+function generateEan13Barcode(seedStr: string): string {
+  const hashHex = crypto.createHash("sha256").update(seedStr).digest("hex");
+  // Convert hex characters into 9 deterministic digits prefixed with '890'
+  let digits = "890";
+  for (let i = 0; i < 9; i++) {
+    const code = parseInt(hashHex.slice(i * 2, i * 2 + 2), 16) % 10;
+    digits += String(code);
+  }
+  // Compute EAN-13 check digit
+  let sum = 0;
+  for (let i = 0; i < 12; i++) {
+    const d = parseInt(digits[i], 10);
+    sum += i % 2 === 0 ? d : d * 3;
+  }
+  const check = (10 - (sum % 10)) % 10;
+  return `${digits}${check}`;
+}
+
+function resolveSkuAndBarcode(
+  variant: ShopifyVariant,
+  slug: string,
+  category: Category
+): { sku: string; barcode: string } {
+  const rawSku = variant.sku?.trim();
+  const sku = rawSku && rawSku.length >= 2 ? rawSku : generateFallbackSku(slug, category);
+
+  const rawBarcode = variant.barcode?.trim();
+  const barcode =
+    rawBarcode && /^\d{8,14}$/.test(rawBarcode)
+      ? rawBarcode
+      : generateEan13Barcode(`${slug}:${sku}`);
+
+  return { sku, barcode };
+}
+
+function getHighResImageUrl(src: string): string {
+  // Strip Shopify dimension suffixes like _100x100, _compact, _small, _medium, _large, _grande, _thumb
+  let cleaned = src.replace(
+    /_(pico|icon|thumb|small|compact|medium|large|grande|100x100|240x240|480x480)(\.[a-zA-Z0-9]+)(\?|$)/i,
+    "$2$3"
+  );
+  try {
+    const url = new URL(cleaned);
+    url.searchParams.set("width", "1200");
+    cleaned = url.toString();
+  } catch {
+    // Keep cleaned string if URL parsing fails
+  }
+  return cleaned;
+}
+
 function extractDescriptionAndHighlights(
   product: ShopifyProduct,
   category: Category
 ): { description: string; highlights: string[] } {
   const rawHtml = product.body_html ?? "";
 
-  // Extract <li> bullets if present
   const liMatches = Array.from(rawHtml.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi))
     .map((m) => stripHtml(m[1]))
     .filter((line) => line.length >= 12 && line.length <= 160);
@@ -96,16 +172,16 @@ function extractDescriptionAndHighlights(
 
   let description =
     sentences.slice(0, 3).join(" ").slice(0, 480) ||
-    `${product.title} engineered by ${
+    `${product.title} crafted by ${
       product.vendor || STORE_CONFIG.storeName
-    } for reliable everyday iPhone performance.`;
+    } for reliable Apple ecosystem performance.`;
 
   if (description.length < 30) {
-    description = `${product.title} — precision iPhone accessory crafted by ${
+    description = `${product.title} — precision Apple accessory by ${
       product.vendor || STORE_CONFIG.storeName
-    } with full Apple ecosystem compatibility and ${
-      STORE_CONFIG.warrantyYears
-    }-year warranty.`;
+    }, backed by our ${STORE_CONFIG.warrantyYears}-year warranty and ${
+      STORE_CONFIG.returnWindowDays
+    }-day return guarantee.`;
   }
 
   const highlights = [...liMatches];
@@ -121,39 +197,39 @@ function extractDescriptionAndHighlights(
   if (highlights.length < 3) {
     const defaultsByCategory: Record<Category, string[]> = {
       CASES: [
-        "Precision-molded iPhone chassis fit with tactile button covers",
-        "Raised screen and camera bezel guards against surface scratches",
-        "Compatible with MagSafe and Qi2 wireless charging pads",
+        "Precision-molded chassis fit with responsive tactile button covers",
+        "Raised bezel lip guards screen and camera array against scratches",
+        "Supports MagSafe and Qi2 wireless charging alignment",
       ],
-      SCREEN_PROTECTORS: [
-        "9H hardened aluminosilicate glass resists keys and everyday grit",
-        "Oleophobic nano-coating reduces fingerprints and smudges",
-        "Case-friendly edge profile works seamlessly with iPhone bumpers",
+      IPAD_ACCESSORIES: [
+        "Engineered specifically for iPad ergonomics and daily protection",
+        "Supports Apple Pencil magnetic pairing and versatile viewing angles",
+        "Lightweight durable construction ideal for studio, school, or travel",
+      ],
+      MAC_ACCESSORIES: [
+        "Designed for seamless MacBook and desktop USB-C workflows",
+        "Precision aluminum and protective materials built for daily carry",
+        "Plug-and-play compatibility across macOS and iPadOS devices",
       ],
       CHARGERS: [
-        "USB-C Power Delivery optimized for rapid iPhone fast charging",
-        "Built-in multi-protect surge, over-voltage, and thermal control",
-        "Compact travel-ready housing engineered for daily carry",
+        "High-efficiency USB-C Power Delivery / MagSafe wireless output",
+        "Multi-protect surge, over-current, and thermal safety regulation",
+        "Compact travel-ready footprint built for Apple devices",
       ],
       CABLES: [
-        "Reinforced strain-relief collars built for thousands of bend cycles",
-        "Supports high-speed iPhone charging and reliable data sync",
-        "Tangle-resistant outer jacket for desk, travel, or CarPlay use",
+        "Reinforced strain-relief collars tested for thousands of bends",
+        "Supports fast Power Delivery charging and stable data sync",
+        "Tangle-resistant outer jacket for desk, travel, or CarPlay",
       ],
-      MAGSAFE: [
-        "Precision magnetic alignment snaps securely to MagSafe iPhones",
-        "Delivers efficient wireless power for desk, travel, or bedside",
-        "Integrated temperature and foreign-object safety protection",
+      SCREEN_PROTECTORS: [
+        "Hardened optical glass or lens shield resists scratches and grit",
+        "Oleophobic coating minimizes smudges while preserving clarity",
+        "Case-friendly precision cut fits standard protective bumpers",
       ],
       AUDIO: [
-        "Balanced acoustic drivers tuned for crisp vocals and deep bass",
-        "Built-in remote and microphone for clear calls and Siri access",
-        "Seamless plug-and-play or wireless pairing with iPhone",
-      ],
-      WALLETS_ACCESSORIES: [
-        "Precision-engineered everyday carry accessory built for iPhone",
-        "Durable premium materials tested for daily pocket and travel wear",
-        "Compact lightweight form factor with secure magnetic or mount fit",
+        "Precision-engineered Apple audio, Watch band, or daily carry gear",
+        "Comfortable ergonomic fit tested for all-day wear and transit",
+        "Seamless compatibility across iPhone, iPad, Mac, and Apple Watch",
       ],
     };
     for (const fallback of defaultsByCategory[category]) {
@@ -175,106 +251,153 @@ function shouldSkipProduct(product: ShopifyProduct): boolean {
   if (!product.variants?.some((v) => v.available)) return true;
   if (!product.images?.[0]?.src) return true;
 
-  // Skip gift bags, AppleCare/insurance plans, flash drives, HDMI adapters, and iPhone 18 unreleased placeholders
+  // Skip gift bags, gift cards, insurance plans, and core hardware devices
   if (
     titleLower.includes("gift bag") ||
+    titleLower.includes("gift card") ||
+    titleLower.includes("applecare") ||
     titleLower.includes("istylecare") ||
-    typeLower.includes("istylecare") ||
-    titleLower.includes("flash drive") ||
-    titleLower.includes("dual drive") ||
-    titleLower.includes("to hdmi") ||
-    titleLower.includes("iphone 18") ||
-    titleLower.includes("kids")
+    typeLower.includes("applecare") ||
+    typeLower.includes("istylecare")
   ) {
     return true;
   }
+
+  const deviceTypes = new Set([
+    "iphone",
+    "ipad",
+    "mac",
+    "macbook",
+    "imac",
+    "apple watch",
+    "watch",
+    "apple tv",
+    "airpods",
+    "homepod",
+  ]);
+  if (deviceTypes.has(typeLower)) return true;
 
   return false;
 }
 
 function mapCategory(product: ShopifyProduct): Category | null {
   const title = product.title.toLowerCase();
-  const type = (product.product_type || "").toLowerCase();
   const tags = (product.tags || []).map((t) => t.toLowerCase());
-  const hay = `${title} ${type} ${tags.join(" ")}`;
 
+  // 1. Screen Protectors
   if (
     title.includes("screen protector") ||
     title.includes("tempered glass") ||
     title.includes("lens protector") ||
-    tags.includes("phonecare") ||
+    title.includes("protection film") ||
+    title.includes("paperlike") ||
+    (title.includes("privacy") && title.includes("glass")) ||
     tags.includes("protection")
   ) {
     return Category.SCREEN_PROTECTORS;
   }
 
-  if (
-    title.includes("earpods") ||
-    title.includes("airpods") ||
-    title.includes("headphone") ||
-    title.includes("earphone") ||
-    title.includes("soundform") ||
-    title.includes("audio + charge") ||
-    tags.includes("music accessories")
-  ) {
-    return Category.AUDIO;
-  }
-
-  if (
-    title.includes("wallet") ||
-    title.includes("card holder") ||
-    title.includes("airtag") ||
-    title.includes("secure holder") ||
-    title.includes("telepod") ||
-    title.includes("tripod") ||
-    title.includes("phone holder") ||
-    title.includes("lanyard") ||
-    tags.includes("airtag & accessories") ||
-    tags.includes("tripods")
-  ) {
-    return Category.WALLETS_ACCESSORIES;
-  }
-
-  if (
-    title.includes("case") ||
-    title.includes("bumper") ||
-    tags.includes("iphone cases")
-  ) {
-    return Category.CASES;
-  }
-
-  if (
-    title.includes("powerbank") ||
-    title.includes("power bank") ||
-    title.includes("wireless") ||
-    title.includes("magsafe charger") ||
-    title.includes("magnetic charger") ||
-    title.includes("3-in-1") ||
-    title.includes("2-in-1") ||
-    tags.includes("power banks") ||
-    tags.includes("wireless car chargers")
-  ) {
-    return Category.MAGSAFE;
-  }
-
+  // 2. Cables & Cords
   if (
     title.includes("cable") ||
-    /\busb-c to\b|\blightning to\b|\btype c to\b/i.test(title)
+    /\busb-c to\b|\blightning to\b|\btype c to\b|\bthunderbolt\b.*\bcable\b/i.test(
+      title
+    )
   ) {
     return Category.CABLES;
   }
 
+  // 3. Chargers & Power Banks
   if (
-    title.includes("adapter") ||
+    title.includes("powerbank") ||
+    title.includes("power bank") ||
     title.includes("charger") ||
+    title.includes("adapter") ||
+    title.includes("charging") ||
+    tags.includes("power banks") ||
+    tags.includes("wall chargers") ||
     tags.includes("adapters") ||
-    tags.includes("wall chargers")
+    tags.includes("wireless car chargers")
   ) {
     return Category.CHARGERS;
   }
 
-  if (hay.includes("magsafe")) {
-    return Category.MAGSAFE;
+  // 4. Audio & Straps (EarPods, headphones, Watch bands/straps, AirTag straps/holders, MagSafe wallets)
+  if (
+    title.includes("earpods") ||
+    title.includes("headphone") ||
+    title.includes("earbud") ||
+    title.includes("earphone") ||
+    title.includes("speaker") ||
+    title.includes("soundform") ||
+    title.includes("audio + charge") ||
+    title.includes("sport band") ||
+    title.includes("sport loop") ||
+    title.includes("magnetic link") ||
+    title.includes("modern buckle") ||
+    title.includes("milanese") ||
+    title.includes("ocean band") ||
+    title.includes("alpine loop") ||
+    title.includes("trail loop") ||
+    title.includes("watch band") ||
+    title.includes("watch strap") ||
+    title.includes("strap") ||
+    title.includes("airtag") ||
+    title.includes("wallet") ||
+    title.includes("card holder") ||
+    tags.includes("music accessories") ||
+    tags.includes("apple watch accessories") ||
+    tags.includes("apple watch band") ||
+    tags.includes("airtag & accessories")
+  ) {
+    return Category.AUDIO;
+  }
+
+  // 5. iPad Accessories
+  if (
+    tags.includes("ipad accessories") ||
+    title.includes("ipad") ||
+    title.includes("pencil") ||
+    title.includes("folio")
+  ) {
+    return Category.IPAD_ACCESSORIES;
+  }
+
+  // 6. Mac Accessories
+  if (
+    tags.includes("mac accessories") ||
+    title.includes("macbook") ||
+    title.includes("mac ") ||
+    title.includes("imac") ||
+    title.includes("laptop") ||
+    title.includes("sleeve") ||
+    title.includes("multiport") ||
+    title.includes("hub") ||
+    title.includes("dock") ||
+    title.includes("mouse") ||
+    title.includes("trackpad") ||
+    title.includes("keyboard") ||
+    title.includes("ssd") ||
+    title.includes("drive") ||
+    title.includes("telepod") ||
+    title.includes("tripod") ||
+    tags.includes("drives") ||
+    tags.includes("tripods")
+  ) {
+    return Category.MAC_ACCESSORIES;
+  }
+
+  // 7. iPhone Cases
+  if (
+    title.includes("case") ||
+    title.includes("bumper") ||
+    title.includes("phone holder") ||
+    tags.includes("iphone cases") ||
+    tags.includes("iphone accessories")
+  ) {
+    // Exclude non-Apple camera lens caps / handheld fans
+    if (title.includes("fan") || title.includes("insta360")) return null;
+    return Category.CASES;
   }
 
   return null;
@@ -285,26 +408,27 @@ function extractCompatibleModels(
   category: Category
 ): string[] {
   const text = `${product.title} ${stripHtml(product.body_html ?? "")}`.toLowerCase();
-  const matched = STORE_CONFIG.iphoneModels.filter((model) =>
+  const matchedIphone = STORE_CONFIG.iphoneModels.filter((model) =>
     text.includes(model.toLowerCase())
   );
 
-  if (matched.length > 0) {
-    return [...matched];
+  if (matchedIphone.length > 0) {
+    return [...matchedIphone];
   }
 
-  // Universal accessories support the full lineup
-  if (
-    category === Category.CHARGERS ||
-    category === Category.CABLES ||
-    category === Category.MAGSAFE ||
-    category === Category.AUDIO ||
-    category === Category.WALLETS_ACCESSORIES
-  ) {
+  if (category === Category.IPAD_ACCESSORIES) {
+    return ["iPad Pro (M4)", "iPad Air (M2/M3)", "iPad (10th/11th Gen)", "iPad mini"];
+  }
+  if (category === Category.MAC_ACCESSORIES) {
+    return ["MacBook Air (M2/M3/M4)", "MacBook Pro 14\" & 16\"", "iMac / Mac Studio"];
+  }
+  if (category === Category.AUDIO) {
+    return [...STORE_CONFIG.iphoneModels, "Apple Watch / Universal"];
+  }
+  if (category === Category.CHARGERS || category === Category.CABLES) {
     return [...STORE_CONFIG.iphoneModels];
   }
 
-  // Fallback for unspecified case/screen protector titles
   return ["iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 16 Pro Max", "iPhone 16 Pro"];
 }
 
@@ -314,78 +438,15 @@ function convertAedToCleanUsd(aedAmount: number): number {
 }
 
 function cleanSlug(handle: string, title: string): string {
-  const base = (handle || title)
+  return (handle || title)
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-  return base.slice(0, 90);
+    .replace(/^-|-$/g, "")
+    .slice(0, 90);
 }
 
-async function uploadImageToSupabase(
-  supabaseUrl: string,
-  serviceRoleKey: string,
-  imageUrl: string,
-  slug: string
-): Promise<string> {
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const normalizedUrl = imageUrl.includes("?")
-    ? `${imageUrl}&width=1200`
-    : `${imageUrl}?width=1200`;
-
-  const imgRes = await fetch(normalizedUrl, {
-    headers: { "User-Agent": "Mozilla/5.0" },
-  });
-  if (!imgRes.ok) {
-    throw new Error(`Image download failed (${imgRes.status}) for ${slug}`);
-  }
-
-  const contentType =
-    imgRes.headers.get("content-type")?.split(";")[0].trim() || "image/jpeg";
-
-  const extMap: Record<string, string> = {
-    "image/jpeg": "jpg",
-    "image/jpg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
-    "image/avif": "avif",
-  };
-  const ext = extMap[contentType] || "jpg";
-  const uploadMime = extMap[contentType] ? contentType : "image/jpeg";
-  const objectPath = `catalog/${slug}.${ext}`;
-
-  const arrayBuffer = await imgRes.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET_NAME)
-    .upload(objectPath, buffer, {
-      contentType: uploadMime,
-      cacheControl: "31536000",
-      upsert: true,
-    });
-
-  if (uploadError) {
-    throw new Error(`Supabase upload failed for ${slug}: ${uploadError.message}`);
-  }
-
-  const { data: publicData } = supabase.storage
-    .from(BUCKET_NAME)
-    .getPublicUrl(objectPath);
-
-  return publicData.publicUrl;
-}
-
-async function ensurePublicBucket(
-  supabaseUrl: string,
-  serviceRoleKey: string
-) {
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+async function ensurePublicBucket(supabase: SupabaseClient) {
   const { data: buckets } = await supabase.storage.listBuckets();
   if (!buckets?.some((b) => b.name === BUCKET_NAME)) {
     await supabase.storage.createBucket(BUCKET_NAME, {
@@ -393,6 +454,87 @@ async function ensurePublicBucket(
       fileSizeLimit: 5 * 1024 * 1024,
     });
   }
+}
+
+async function uploadImageToSupabase(
+  supabase: SupabaseClient,
+  imageUrl: string,
+  slug: string
+): Promise<string> {
+  const highResUrl = getHighResImageUrl(imageUrl);
+
+  let lastError: Error | null = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const imgRes = await fetch(highResUrl, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!imgRes.ok) {
+        throw new Error(`HTTP ${imgRes.status}`);
+      }
+
+      const contentType =
+        imgRes.headers.get("content-type")?.split(";")[0].trim() || "image/jpeg";
+      const extMap: Record<string, string> = {
+        "image/jpeg": "jpg",
+        "image/jpg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/avif": "avif",
+      };
+      const ext = extMap[contentType] || "jpg";
+      const uploadMime = extMap[contentType] ? contentType : "image/jpeg";
+      const objectPath = `catalog/${slug}.${ext}`;
+
+      const arrayBuffer = await imgRes.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(objectPath, buffer, {
+          contentType: uploadMime,
+          cacheControl: "31536000",
+          upsert: true,
+        });
+
+      if (uploadError) {
+        throw new Error(uploadError.message);
+      }
+
+      const { data: publicData } = supabase.storage
+        .from(BUCKET_NAME)
+        .getPublicUrl(objectPath);
+
+      return publicData.publicUrl;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      if (attempt < 3) {
+        await new Promise((r) => setTimeout(r, 400 * attempt));
+      }
+    }
+  }
+
+  throw new Error(
+    `Failed uploading image for ${slug} (${highResUrl}): ${lastError?.message}`
+  );
+}
+
+async function runPool<T>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<void>
+) {
+  let cursor = 0;
+  async function next() {
+    while (cursor < items.length) {
+      const current = cursor++;
+      await worker(items[current], current);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, items.length) }, () => next())
+  );
 }
 
 async function main() {
@@ -405,134 +547,209 @@ async function main() {
     );
   }
 
-  await ensurePublicBucket(supabaseUrl, serviceRoleKey);
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
-  // Fetch pages 1..4 so we have ample candidates across all 7 categories
-  const fetched: ShopifyProduct[] = [];
-  for (const page of [1, 2, 3, 4]) {
-    const res = await fetch(`${SOURCE_COLLECTION_URL}?limit=50&page=${page}`, {
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
-    if (!res.ok) break;
-    const data = (await res.json()) as { products?: ShopifyProduct[] };
-    if (!data.products || data.products.length === 0) break;
-    fetched.push(...data.products);
+  await ensurePublicBucket(supabase);
+
+  // Fetch all pages across both endpoints until exhausted
+  const uniqueByHandle = new Map<string, ShopifyProduct>();
+  for (const endpoint of ENDPOINTS) {
+    for (let page = 1; page <= 20; page++) {
+      const res = await fetch(`${endpoint}?limit=250&page=${page}`, {
+        headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) break;
+      const data = (await res.json()) as { products?: ShopifyProduct[] };
+      const list = data.products ?? [];
+      if (list.length === 0) break;
+
+      for (const p of list) {
+        if (!uniqueByHandle.has(p.handle)) {
+          uniqueByHandle.set(p.handle, p);
+        }
+      }
+
+      if (list.length < 250) break;
+    }
   }
 
-  console.log(`Fetched ${fetched.length} products from istyle.ae`);
+  console.log(`Fetched ${uniqueByHandle.size} unique products across istyle.ae`);
 
-  // Target balanced selection (~40 products across all 7 categories)
-  const categoryCaps: Record<Category, number> = {
-    CASES: 9,
-    SCREEN_PROTECTORS: 6,
-    CHARGERS: 6,
-    CABLES: 6,
-    MAGSAFE: 6,
-    AUDIO: 5,
-    WALLETS_ACCESSORIES: 5,
-  };
-  const selectedCounts: Record<Category, number> = {
-    CASES: 0,
-    SCREEN_PROTECTORS: 0,
-    CHARGERS: 0,
-    CABLES: 0,
-    MAGSAFE: 0,
-    AUDIO: 0,
-    WALLETS_ACCESSORIES: 0,
-  };
-
+  const candidates: Array<{
+    product: ShopifyProduct;
+    category: Category;
+    slug: string;
+  }> = [];
   const seenSlugs = new Set<string>();
-  const candidates: Array<{ product: ShopifyProduct; category: Category; slug: string }> = [];
 
-  for (const product of fetched) {
+  for (const product of uniqueByHandle.values()) {
     if (shouldSkipProduct(product)) continue;
     const category = mapCategory(product);
     if (!category) continue;
-    if (selectedCounts[category] >= categoryCaps[category]) continue;
-
     const slug = cleanSlug(product.handle, product.title);
     if (!slug || seenSlugs.has(slug)) continue;
-
     seenSlugs.add(slug);
-    selectedCounts[category] += 1;
     candidates.push({ product, category, slug });
   }
 
-  console.log(
-    `Selected ${candidates.length} products for import across categories:`,
-    selectedCounts
+  console.log(`Filtered ${candidates.length} matching accessory products to import`);
+
+  // Preload existing products and Supabase Storage objects so already-hosted images skip redundant uploads
+  const existingRows = await prisma.product.findMany({
+    select: { slug: true, images: true },
+  });
+  const existingImageBySlug = new Map(
+    existingRows.map((r) => [r.slug, r.images[0] ?? ""])
   );
 
-  let upserted = 0;
-  for (let i = 0; i < candidates.length; i++) {
-    const { product, category, slug } = candidates[i];
-    const primaryVariant =
-      product.variants.find((v) => v.available) ?? product.variants[0];
-    const aedPrice = parseFloat(primaryVariant.price);
-    if (Number.isNaN(aedPrice) || aedPrice <= 0) continue;
+  const storageUrlBySlug = new Map<string, string>();
+  const { data: storageFiles } = await supabase.storage
+    .from(BUCKET_NAME)
+    .list("catalog", { limit: 1000 });
+  if (storageFiles) {
+    for (const file of storageFiles) {
+      if (!file.name) continue;
+      const slugKey = file.name.replace(/\.[^.]+$/, "");
+      const { data: publicData } = supabase.storage
+        .from(BUCKET_NAME)
+        .getPublicUrl(`catalog/${file.name}`);
+      storageUrlBySlug.set(slugKey, publicData.publicUrl);
+    }
+  }
 
-    const priceUsd = convertAedToCleanUsd(aedPrice);
-    let compareAtPriceUsd: number | null = null;
-    if (primaryVariant.compare_at_price) {
-      const compareAed = parseFloat(primaryVariant.compare_at_price);
-      if (!Number.isNaN(compareAed) && compareAed > aedPrice) {
-        const candidateCompare = convertAedToCleanUsd(compareAed);
-        if (candidateCompare > priceUsd) {
-          compareAtPriceUsd = candidateCompare;
+  let processed = 0;
+  let failed = 0;
+  const featuredBudget: Record<Category, number> = {
+    CASES: 2,
+    IPAD_ACCESSORIES: 2,
+    MAC_ACCESSORIES: 2,
+    CHARGERS: 2,
+    CABLES: 2,
+    SCREEN_PROTECTORS: 2,
+    AUDIO: 2,
+  };
+
+  interface PreparedProduct {
+    slug: string;
+    data: {
+      name: string;
+      sku: string;
+      barcode: string;
+      description: string;
+      highlights: string[];
+      price: number;
+      compareAtPrice: number | null;
+      category: Category;
+      compatibleModels: string[];
+      images: string[];
+      stock: number;
+      featured: boolean;
+    };
+  }
+
+  const preparedItems: PreparedProduct[] = [];
+
+  await runPool(candidates, 8, async ({ product, category, slug }, index) => {
+    try {
+      const primaryVariant =
+        product.variants.find((v) => v.available) ?? product.variants[0];
+      const aedPrice = parseFloat(primaryVariant.price);
+      if (Number.isNaN(aedPrice) || aedPrice <= 0) return;
+
+      const priceUsd = convertAedToCleanUsd(aedPrice);
+      let compareAtPriceUsd: number | null = null;
+      if (primaryVariant.compare_at_price) {
+        const compareAed = parseFloat(primaryVariant.compare_at_price);
+        if (!Number.isNaN(compareAed) && compareAed > aedPrice) {
+          const candidateCompare = convertAedToCleanUsd(compareAed);
+          if (candidateCompare > priceUsd) {
+            compareAtPriceUsd = candidateCompare;
+          }
         }
       }
-    }
 
-    const compatibleModels = extractCompatibleModels(product, category);
-    const { description, highlights } = extractDescriptionAndHighlights(
-      product,
-      category
-    );
-
-    const supabaseImageUrl = await uploadImageToSupabase(
-      supabaseUrl,
-      serviceRoleKey,
-      product.images[0].src,
-      slug
-    );
-
-    // Deterministic varied stock (15..65) and mark top 2 per category as featured
-    const stock = 18 + ((i * 7) % 45);
-    const featured = product.tags.includes("customer-favorite") && i < 16;
-
-    await prisma.product.upsert({
-      where: { slug },
-      update: {
-        name: product.title.trim(),
-        description,
-        highlights,
-        price: priceUsd,
-        compareAtPrice: compareAtPriceUsd,
-        category,
-        compatibleModels,
-        images: [supabaseImageUrl],
-        stock,
-        featured,
-      },
-      create: {
-        name: product.title.trim(),
+      const { sku, barcode } = resolveSkuAndBarcode(
+        primaryVariant,
         slug,
-        description,
-        highlights,
-        price: priceUsd,
-        compareAtPrice: compareAtPriceUsd,
-        category,
-        compatibleModels,
-        images: [supabaseImageUrl],
-        stock,
-        featured,
-      },
-    });
+        category
+      );
+      const compatibleModels = extractCompatibleModels(product, category);
+      const { description, highlights } = extractDescriptionAndHighlights(
+        product,
+        category
+      );
 
-    upserted += 1;
-    console.log(
-      `[${upserted}/${candidates.length}] ${category} | $${priceUsd} | ${product.title}`
-    );
+      let supabaseImageUrl =
+        existingImageBySlug.get(slug) || storageUrlBySlug.get(slug) || "";
+      if (
+        !supabaseImageUrl ||
+        !supabaseImageUrl.includes(".supabase.co/storage/")
+      ) {
+        supabaseImageUrl = await uploadImageToSupabase(
+          supabase,
+          product.images[0].src,
+          slug
+        );
+      }
+
+      const stock = 15 + ((index * 7) % 50);
+      let featured = false;
+      if (
+        product.tags.includes("customer-favorite") &&
+        featuredBudget[category] > 0
+      ) {
+        featured = true;
+        featuredBudget[category] -= 1;
+      }
+
+      preparedItems.push({
+        slug,
+        data: {
+          name: product.title.trim(),
+          sku,
+          barcode,
+          description,
+          highlights,
+          price: priceUsd,
+          compareAtPrice: compareAtPriceUsd,
+          category,
+          compatibleModels,
+          images: [supabaseImageUrl],
+          stock,
+          featured,
+        },
+      });
+    } catch (err) {
+      failed += 1;
+      console.error(`Failed preparing ${slug}:`, err);
+    }
+  });
+
+  console.log(
+    `Prepared ${preparedItems.length} products (${failed} image prep failures). Upserting into Supabase PostgreSQL...`
+  );
+
+  for (const item of preparedItems) {
+    try {
+      await prisma.product.upsert({
+        where: { slug: item.slug },
+        update: item.data,
+        create: {
+          slug: item.slug,
+          ...item.data,
+        },
+      });
+      processed += 1;
+      if (processed % 50 === 0 || processed === preparedItems.length) {
+        console.log(`Progress: ${processed}/${preparedItems.length} upserted...`);
+      }
+    } catch (err) {
+      failed += 1;
+      console.error(`Failed upserting ${item.slug}:`, err);
+    }
   }
 
   const grouped = await prisma.product.groupBy({
@@ -541,13 +758,34 @@ async function main() {
     orderBy: { category: "asc" },
   });
 
-  console.log("\n=== Final Supabase Product Table Breakdown ===");
+  const [missingSku, missingBarcode, nonSupabaseImgs] = await Promise.all([
+    prisma.product.count({ where: { OR: [{ sku: null }, { sku: "" }] } }),
+    prisma.product.count({
+      where: { OR: [{ barcode: null }, { barcode: "" }] },
+    }),
+    prisma.product.count({
+      where: { NOT: { images: { isEmpty: true } } },
+    }),
+  ]);
+
+  const allImagesCheck = await prisma.product.findMany({
+    select: { images: true },
+  });
+  const supabaseImgCount = allImagesCheck.filter((p) =>
+    p.images[0]?.includes(".supabase.co/storage/")
+  ).length;
+
+  console.log("\n=== Import Summary ===");
+  console.log(`Processed: ${processed} | Failed: ${failed}`);
   let total = 0;
   for (const row of grouped) {
     console.log(`${row.category}: ${row._count.category}`);
     total += row._count.category;
   }
   console.log(`TOTAL PRODUCTS IN DB: ${total}`);
+  console.log(
+    `Verification -> Missing SKU: ${missingSku} | Missing Barcode: ${missingBarcode} | Non-empty images: ${nonSupabaseImgs} | Supabase Storage hosted: ${supabaseImgCount}`
+  );
 }
 
 main()

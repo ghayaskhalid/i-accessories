@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -157,6 +158,22 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             )}
           </div>
 
+          {/* SKU & Barcode Metadata */}
+          {(product.sku || product.barcode) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] text-apple-secondary">
+              {product.sku && (
+                <span className="rounded-lg border border-black/[0.08] bg-apple-surface px-2.5 py-1">
+                  SKU: <strong className="text-apple-ink">{product.sku}</strong>
+                </span>
+              )}
+              {product.barcode && (
+                <span className="rounded-lg border border-black/[0.08] bg-apple-surface px-2.5 py-1">
+                  Barcode: <strong className="text-apple-ink">{product.barcode}</strong>
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Full Description */}
           <p className="mt-4 text-sm leading-relaxed text-apple-secondary">
             {product.description}
@@ -282,7 +299,7 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
             </ul>
           </div>
 
-          {/* Store Guarantees */}
+          {/* Store Guarantees & Return Policy Summary */}
           <div className="mt-6 grid grid-cols-3 gap-2 border-t border-black/[0.08] pt-6 text-[11px] text-apple-secondary">
             <div className="flex flex-col items-center rounded-xl bg-apple-surface p-2.5 text-center">
               <ShieldCheck className="h-4 w-4 text-apple-ink" />
@@ -292,11 +309,23 @@ export function ProductDetailClient({ product }: { product: ProductDTO }) {
               <Truck className="h-4 w-4 text-apple-ink" />
               <span className="mt-1 font-medium text-apple-ink">Fast Tracked</span>
             </div>
-            <div className="flex flex-col items-center rounded-xl bg-apple-surface p-2.5 text-center">
+            <Link
+              href="/return-refund-policy"
+              className="flex flex-col items-center rounded-xl bg-apple-surface p-2.5 text-center transition hover:bg-neutral-200/70"
+            >
               <RotateCcw className="h-4 w-4 text-apple-ink" />
               <span className="mt-1 font-medium text-apple-ink">30-Day Return</span>
-            </div>
+            </Link>
           </div>
+          <p className="mt-3 text-xs leading-relaxed text-apple-secondary">
+            Eligible for a full USD refund or exchange within 30 days on unopened or defective items.{" "}
+            <Link
+              href="/return-refund-policy"
+              className="font-medium text-apple-blue hover:underline"
+            >
+              Read Return &amp; Refund Policy →
+            </Link>
+          </p>
         </div>
       </div>
     </div>

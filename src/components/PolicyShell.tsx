@@ -6,7 +6,7 @@ const POLICY_LINKS = [
   { href: "/policies/privacy", label: "Privacy Policy" },
   { href: "/policies/terms", label: "Terms of Service" },
   { href: "/policies/shipping", label: "Shipping Policy" },
-  { href: "/policies/refunds", label: "Refund & Returns" },
+  { href: "/return-refund-policy", label: "Return & Refund Policy" },
 ];
 
 export function PolicyShell({

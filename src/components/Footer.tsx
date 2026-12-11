@@ -133,10 +133,10 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/policies/refunds"
+                  href="/return-refund-policy"
                   className="transition hover:text-apple-ink"
                 >
-                  Refund &amp; Return Policy
+                  Return &amp; Refund Policy
                 </Link>
               </li>
             </ul>

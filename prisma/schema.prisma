@@ -10,12 +10,12 @@ datasource db {
 
 enum Category {
   CASES
-  SCREEN_PROTECTORS
+  IPAD_ACCESSORIES
+  MAC_ACCESSORIES
   CHARGERS
   CABLES
-  MAGSAFE
+  SCREEN_PROTECTORS
   AUDIO
-  WALLETS_ACCESSORIES
 }
 
 enum OrderStatus {
@@ -29,6 +29,8 @@ model Product {
   id               String   @id @default(cuid())
   name             String
   slug             String   @unique
+  sku              String?
+  barcode          String?
   description      String   @db.Text
   highlights       String[]
   price            Decimal  @db.Decimal(10, 2)
@@ -42,6 +44,7 @@ model Product {
 
   @@index([category])
   @@index([featured])
+  @@index([sku])
 }
 
 model Order {

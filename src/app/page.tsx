@@ -49,10 +49,10 @@ export default async function HomePage({
                   <ArrowDown className="h-4 w-4" />
                 </a>
                 <Link
-                  href="/products?category=MAGSAFE"
+                  href="/products?category=CHARGERS"
                   className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-6 py-3 text-sm font-medium text-apple-ink transition hover:border-black/25 hover:bg-apple-surface"
                 >
-                  Explore Qi2 &amp; MagSafe
+                  Explore Chargers &amp; Power Banks
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

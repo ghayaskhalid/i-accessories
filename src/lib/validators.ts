@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const categoryEnum = z.enum([
   "CASES",
-  "SCREEN_PROTECTORS",
+  "IPAD_ACCESSORIES",
+  "MAC_ACCESSORIES",
   "CHARGERS",
   "CABLES",
-  "MAGSAFE",
+  "SCREEN_PROTECTORS",
   "AUDIO",
-  "WALLETS_ACCESSORIES",
 ]);
 
 export const productQuerySchema = z.object({
@@ -83,6 +83,8 @@ export const adminProductCreateSchema = z.object({
     .min(2, "Slug is required")
     .max(180)
     .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, and hyphens only"),
+  sku: z.string().trim().max(80).nullable().optional(),
+  barcode: z.string().trim().max(64).nullable().optional(),
   description: z.string().trim().min(10, "Description must be at least 10 characters"),
   highlights: z
     .array(z.string().trim().min(2))

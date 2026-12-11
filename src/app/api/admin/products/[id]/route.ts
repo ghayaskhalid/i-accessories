@@ -49,6 +49,12 @@ export async function PATCH(
       data: {
         ...(parsed.data.name !== undefined && { name: parsed.data.name }),
         ...(parsed.data.slug !== undefined && { slug: parsed.data.slug }),
+        ...(parsed.data.sku !== undefined && {
+          sku: parsed.data.sku?.trim() || null,
+        }),
+        ...(parsed.data.barcode !== undefined && {
+          barcode: parsed.data.barcode?.trim() || null,
+        }),
         ...(parsed.data.description !== undefined && {
           description: parsed.data.description,
         }),

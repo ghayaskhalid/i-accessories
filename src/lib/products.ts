@@ -8,6 +8,8 @@ export function serializeProduct(product: Product): ProductDTO {
     id: product.id,
     name: product.name,
     slug: product.slug,
+    sku: product.sku ?? null,
+    barcode: product.barcode ?? null,
     description: product.description,
     highlights: product.highlights,
     price: Number(product.price),
@@ -51,6 +53,8 @@ export async function getProducts(
       where.OR = [
         { name: { contains: query.q, mode: "insensitive" } },
         { description: { contains: query.q, mode: "insensitive" } },
+        { sku: { contains: query.q, mode: "insensitive" } },
+        { barcode: { contains: query.q, mode: "insensitive" } },
       ];
     }
 

@@ -1,11 +1,11 @@
 export type ProductCategory =
   | "CASES"
-  | "SCREEN_PROTECTORS"
+  | "IPAD_ACCESSORIES"
+  | "MAC_ACCESSORIES"
   | "CHARGERS"
   | "CABLES"
-  | "MAGSAFE"
-  | "AUDIO"
-  | "WALLETS_ACCESSORIES";
+  | "SCREEN_PROTECTORS"
+  | "AUDIO";
 
 export type OrderStatusType = "PENDING" | "PAID" | "SHIPPED" | "CANCELLED";
 
@@ -13,6 +13,8 @@ export interface ProductDTO {
   id: string;
   name: string;
   slug: string;
+  sku: string | null;
+  barcode: string | null;
   description: string;
   highlights: string[];
   price: number;
