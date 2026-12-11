@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Search,
   ShoppingCart,
+  Trash2,
   Truck,
   X,
 } from "lucide-react";
@@ -127,6 +128,33 @@ export default function AdminOrdersPage() {
     const targetOrder = shipModalOrder;
     setShipModalOrder(null);
     await applyStatusUpdate(targetOrder.id, "SHIPPED", trackingDraft);
+  }
+
+  async function handleDeleteOrder(order: OrderDTO) {
+    if (
+      !window.confirm(
+        `Delete order ${order.orderNumber} permanently? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setError(null);
+    setSavingId(order.id);
+    try {
+      const res = await fetch(`/api/admin/orders/${order.id}`, {
+        method: "DELETE",
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Failed to delete order");
+      }
+      setOrders((prev) => prev.filter((o) => o.id !== order.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete order");
+    } finally {
+      setSavingId(null);
+    }
   }
 
   return (
@@ -270,6 +298,15 @@ export default function AdminOrdersPage() {
                         Saved
                       </span>
                     )}
+                    <button
+                      type="button"
+                      disabled={savingId === order.id}
+                      onClick={() => handleDeleteOrder(order)}
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
                   </div>
                 </div>
 

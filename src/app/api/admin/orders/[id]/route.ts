@@ -64,3 +64,28 @@ export async function PATCH(
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
+
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const authError = await ensureAdminRequest(request);
+  if (authError) return authError;
+
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json(
+      { error: "Database is not configured" },
+      { status: 503 }
+    );
+  }
+
+  try {
+    const { id } = await context.params;
+    await prisma.order.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to delete order";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
