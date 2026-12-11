@@ -1,0 +1,530 @@
+export interface StateLocation {
+  name: string;
+  cities: string[];
+}
+
+export interface CountryLocation {
+  code: string;
+  name: string;
+  dialCode: string;
+  states: StateLocation[];
+}
+
+export const SHIPPING_COUNTRIES: CountryLocation[] = [
+  {
+    code: "AE",
+    name: "United Arab Emirates",
+    dialCode: "+971",
+    states: [
+      {
+        name: "Dubai",
+        cities: [
+          "Dubai",
+          "Downtown Dubai",
+          "Dubai Marina",
+          "Jumeirah",
+          "Business Bay",
+          "Deira",
+          "Bur Dubai",
+          "Al Barsha",
+          "Palm Jumeirah",
+          "Mirdif",
+          "Al Quoz",
+          "Jebel Ali",
+          "Dubai Silicon Oasis",
+          "International City",
+          "Hatta",
+        ],
+      },
+      {
+        name: "Abu Dhabi",
+        cities: [
+          "Abu Dhabi",
+          "Al Ain",
+          "Khalifa City",
+          "Yas Island",
+          "Saadiyat Island",
+          "Al Reem Island",
+          "Mohammed Bin Zayed City",
+          "Mussafah",
+          "Madinat Zayed",
+          "Ruwais",
+          "Ghayathi",
+        ],
+      },
+      {
+        name: "Sharjah",
+        cities: [
+          "Sharjah",
+          "Al Majaz",
+          "Al Nahda",
+          "Muwaileh",
+          "Khor Fakkan",
+          "Kalba",
+          "Dibba Al-Hisn",
+          "Al Dhaid",
+        ],
+      },
+      {
+        name: "Ajman",
+        cities: ["Ajman", "Al Nuaimiya", "Al Rashidiya", "Al Jurf", "Masfout"],
+      },
+      {
+        name: "Ras Al Khaimah",
+        cities: [
+          "Ras Al Khaimah",
+          "Al Hamra",
+          "Al Nakheel",
+          "Al Rams",
+          "Digdaga",
+        ],
+      },
+      {
+        name: "Fujairah",
+        cities: ["Fujairah", "Dibba Al-Fujairah", "Khor Fakkan", "Masafi"],
+      },
+      {
+        name: "Umm Al Quwain",
+        cities: ["Umm Al Quwain", "Al Salamah", "Falaj Al Mualla"],
+      },
+    ],
+  },
+  {
+    code: "US",
+    name: "United States",
+    dialCode: "+1",
+    states: [
+      { name: "Alabama", cities: ["Birmingham", "Montgomery", "Huntsville", "Mobile", "Tuscaloosa"] },
+      { name: "Alaska", cities: ["Anchorage", "Fairbanks", "Juneau", "Sitka"] },
+      { name: "Arizona", cities: ["Phoenix", "Tucson", "Mesa", "Scottsdale", "Chandler", "Tempe"] },
+      { name: "Arkansas", cities: ["Little Rock", "Fayetteville", "Fort Smith", "Springdale"] },
+      { name: "California", cities: ["Los Angeles", "San Francisco", "San Diego", "San Jose", "Sacramento", "Fresno", "Oakland", "Irvine", "Santa Monica", "Palo Alto"] },
+      { name: "Colorado", cities: ["Denver", "Colorado Springs", "Aurora", "Boulder", "Fort Collins"] },
+      { name: "Connecticut", cities: ["Bridgeport", "New Haven", "Stamford", "Hartford", "Waterbury"] },
+      { name: "Delaware", cities: ["Wilmington", "Dover", "Newark", "Middletown"] },
+      { name: "District of Columbia", cities: ["Washington"] },
+      { name: "Florida", cities: ["Miami", "Orlando", "Tampa", "Jacksonville", "Fort Lauderdale", "Naples", "Tallahassee"] },
+      { name: "Georgia", cities: ["Atlanta", "Savannah", "Augusta", "Columbus", "Macon"] },
+      { name: "Hawaii", cities: ["Honolulu", "Hilo", "Kailua", "Kapolei"] },
+      { name: "Idaho", cities: ["Boise", "Meridian", "Nampa", "Idaho Falls"] },
+      { name: "Illinois", cities: ["Chicago", "Aurora", "Naperville", "Joliet", "Springfield"] },
+      { name: "Indiana", cities: ["Indianapolis", "Fort Wayne", "Evansville", "South Bend"] },
+      { name: "Iowa", cities: ["Des Moines", "Cedar Rapids", "Davenport", "Sioux City"] },
+      { name: "Kansas", cities: ["Wichita", "Overland Park", "Kansas City", "Topeka"] },
+      { name: "Kentucky", cities: ["Louisville", "Lexington", "Bowling Green", "Owensboro"] },
+      { name: "Louisiana", cities: ["New Orleans", "Baton Rouge", "Shreveport", "Lafayette"] },
+      { name: "Maine", cities: ["Portland", "Lewiston", "Bangor", "South Portland"] },
+      { name: "Maryland", cities: ["Baltimore", "Columbia", "Silver Spring", "Annapolis", "Bethesda"] },
+      { name: "Massachusetts", cities: ["Boston", "Worcester", "Cambridge", "Springfield", "Lowell"] },
+      { name: "Michigan", cities: ["Detroit", "Grand Rapids", "Ann Arbor", "Warren", "Lansing"] },
+      { name: "Minnesota", cities: ["Minneapolis", "Saint Paul", "Rochester", "Duluth"] },
+      { name: "Mississippi", cities: ["Jackson", "Gulfport", "Southaven", "Hattiesburg"] },
+      { name: "Missouri", cities: ["Kansas City", "St. Louis", "Springfield", "Columbia"] },
+      { name: "Montana", cities: ["Billings", "Missoula", "Great Falls", "Bozeman"] },
+      { name: "Nebraska", cities: ["Omaha", "Lincoln", "Bellevue", "Grand Island"] },
+      { name: "Nevada", cities: ["Las Vegas", "Henderson", "Reno", "Sparks"] },
+      { name: "New Hampshire", cities: ["Manchester", "Nashua", "Concord", "Portsmouth"] },
+      { name: "New Jersey", cities: ["Newark", "Jersey City", "Paterson", "Edison", "Princeton", "Hoboken"] },
+      { name: "New Mexico", cities: ["Albuquerque", "Las Cruces", "Santa Fe", "Rio Rancho"] },
+      { name: "New York", cities: ["New York", "Brooklyn", "Queens", "Buffalo", "Rochester", "Albany", "Syracuse"] },
+      { name: "North Carolina", cities: ["Charlotte", "Raleigh", "Durham", "Greensboro", "Winston-Salem"] },
+      { name: "North Dakota", cities: ["Fargo", "Bismarck", "Grand Forks", "Minot"] },
+      { name: "Ohio", cities: ["Columbus", "Cleveland", "Cincinnati", "Toledo", "Akron"] },
+      { name: "Oklahoma", cities: ["Oklahoma City", "Tulsa", "Norman", "Broken Arrow"] },
+      { name: "Oregon", cities: ["Portland", "Eugene", "Salem", "Bend"] },
+      { name: "Pennsylvania", cities: ["Philadelphia", "Pittsburgh", "Allentown", "Harrisburg", "Erie"] },
+      { name: "Rhode Island", cities: ["Providence", "Warwick", "Cranston", "Newport"] },
+      { name: "South Carolina", cities: ["Charleston", "Columbia", "Greenville", "Myrtle Beach"] },
+      { name: "South Dakota", cities: ["Sioux Falls", "Rapid City", "Aberdeen", "Brookings"] },
+      { name: "Tennessee", cities: ["Nashville", "Memphis", "Knoxville", "Chattanooga"] },
+      { name: "Texas", cities: ["Houston", "Dallas", "Austin", "San Antonio", "Fort Worth", "El Paso", "Plano"] },
+      { name: "Utah", cities: ["Salt Lake City", "West Valley City", "Provo", "Orem", "Park City"] },
+      { name: "Vermont", cities: ["Burlington", "South Burlington", "Montpelier", "Rutland"] },
+      { name: "Virginia", cities: ["Virginia Beach", "Richmond", "Arlington", "Norfolk", "Alexandria"] },
+      { name: "Washington", cities: ["Seattle", "Spokane", "Tacoma", "Bellevue", "Redmond"] },
+      { name: "West Virginia", cities: ["Charleston", "Huntington", "Morgantown", "Parkersburg"] },
+      { name: "Wisconsin", cities: ["Milwaukee", "Madison", "Green Bay", "Kenosha"] },
+      { name: "Wyoming", cities: ["Cheyenne", "Casper", "Laramie", "Jackson"] },
+    ],
+  },
+  {
+    code: "GB",
+    name: "United Kingdom",
+    dialCode: "+44",
+    states: [
+      { name: "England", cities: ["London", "Manchester", "Birmingham", "Liverpool", "Leeds", "Bristol", "Sheffield", "Oxford", "Cambridge", "Newcastle"] },
+      { name: "Scotland", cities: ["Edinburgh", "Glasgow", "Aberdeen", "Dundee", "Inverness"] },
+      { name: "Wales", cities: ["Cardiff", "Swansea", "Newport", "Wrexham"] },
+      { name: "Northern Ireland", cities: ["Belfast", "Derry", "Lisburn", "Newry"] },
+    ],
+  },
+  {
+    code: "SA",
+    name: "Saudi Arabia",
+    dialCode: "+966",
+    states: [
+      { name: "Riyadh Province", cities: ["Riyadh", "Al Kharj", "Diriyah", "Al Majma'ah"] },
+      { name: "Makkah Province", cities: ["Jeddah", "Makkah", "Taif", "Rabigh"] },
+      { name: "Eastern Province", cities: ["Dammam", "Khobar", "Dhahran", "Jubail", "Al Ahsa"] },
+      { name: "Madinah Province", cities: ["Madinah", "Yanbu", "AlUla"] },
+      { name: "Asir Province", cities: ["Abha", "Khamis Mushait"] },
+      { name: "Tabuk Province", cities: ["Tabuk", "NEOM"] },
+    ],
+  },
+  {
+    code: "QA",
+    name: "Qatar",
+    dialCode: "+974",
+    states: [
+      { name: "Doha", cities: ["Doha", "West Bay", "The Pearl", "Lusail"] },
+      { name: "Al Rayyan", cities: ["Al Rayyan", "Education City", "Muaither"] },
+      { name: "Al Wakrah", cities: ["Al Wakrah", "Mesaieed"] },
+      { name: "Al Khor", cities: ["Al Khor", "Al Thakhira"] },
+    ],
+  },
+  {
+    code: "KW",
+    name: "Kuwait",
+    dialCode: "+965",
+    states: [
+      { name: "Al Asimah (Capital)", cities: ["Kuwait City", "Sharq", "Dasman", "Mirqab"] },
+      { name: "Hawalli", cities: ["Hawalli", "Salmiya", "Jabriya", "Bayan"] },
+      { name: "Farwaniya", cities: ["Farwaniya", "Khaitan", "Jleeb Al-Shuyoukh"] },
+      { name: "Ahmadi", cities: ["Ahmadi", "Fahaheel", "Mangaf", "Mahboula"] },
+      { name: "Mubarak Al-Kabeer", cities: ["Mubarak Al-Kabeer", "Sabah Al-Salem"] },
+      { name: "Jahra", cities: ["Al Jahra"] },
+    ],
+  },
+  {
+    code: "BH",
+    name: "Bahrain",
+    dialCode: "+973",
+    states: [
+      { name: "Capital Governorate", cities: ["Manama", "Juffair", "Seef", "Adliya"] },
+      { name: "Muharraq Governorate", cities: ["Muharraq", "Amwaj Islands", "Hidd"] },
+      { name: "Northern Governorate", cities: ["Budaiya", "Saar", "Hamad Town"] },
+      { name: "Southern Governorate", cities: ["Riffa", "Isa Town", "Awali"] },
+    ],
+  },
+  {
+    code: "OM",
+    name: "Oman",
+    dialCode: "+968",
+    states: [
+      { name: "Muscat", cities: ["Muscat", "Seeb", "Bawshar", "Muttrah", "Al Qurum"] },
+      { name: "Dhofar", cities: ["Salalah", "Taqah", "Mirbat"] },
+      { name: "Al Batinah North", cities: ["Sohar", "Shinas", "Saham"] },
+      { name: "Ad Dakhiliyah", cities: ["Nizwa", "Bahla", "Samail"] },
+    ],
+  },
+  {
+    code: "CA",
+    name: "Canada",
+    dialCode: "+1",
+    states: [
+      { name: "Ontario", cities: ["Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham"] },
+      { name: "Quebec", cities: ["Montreal", "Quebec City", "Laval", "Gatineau", "Longueuil"] },
+      { name: "British Columbia", cities: ["Vancouver", "Victoria", "Surrey", "Burnaby", "Kelowna"] },
+      { name: "Alberta", cities: ["Calgary", "Edmonton", "Red Deer", "Lethbridge"] },
+      { name: "Manitoba", cities: ["Winnipeg", "Brandon"] },
+      { name: "Saskatchewan", cities: ["Saskatoon", "Regina"] },
+      { name: "Nova Scotia", cities: ["Halifax", "Sydney"] },
+      { name: "New Brunswick", cities: ["Moncton", "Saint John", "Fredericton"] },
+      { name: "Newfoundland and Labrador", cities: ["St. John's", "Corner Brook"] },
+      { name: "Prince Edward Island", cities: ["Charlottetown", "Summerside"] },
+      { name: "Northwest Territories", cities: ["Yellowknife"] },
+      { name: "Yukon", cities: ["Whitehorse"] },
+      { name: "Nunavut", cities: ["Iqaluit"] },
+    ],
+  },
+  {
+    code: "AU",
+    name: "Australia",
+    dialCode: "+61",
+    states: [
+      { name: "New South Wales", cities: ["Sydney", "Newcastle", "Wollongong", "Parramatta"] },
+      { name: "Victoria", cities: ["Melbourne", "Geelong", "Ballarat", "Bendigo"] },
+      { name: "Queensland", cities: ["Brisbane", "Gold Coast", "Sunshine Coast", "Cairns", "Townsville"] },
+      { name: "Western Australia", cities: ["Perth", "Fremantle", "Bunbury"] },
+      { name: "South Australia", cities: ["Adelaide", "Mount Gambier"] },
+      { name: "Tasmania", cities: ["Hobart", "Launceston"] },
+      { name: "Australian Capital Territory", cities: ["Canberra"] },
+      { name: "Northern Territory", cities: ["Darwin", "Alice Springs"] },
+    ],
+  },
+  {
+    code: "IN",
+    name: "India",
+    dialCode: "+91",
+    states: [
+      { name: "Maharashtra", cities: ["Mumbai", "Pune", "Nagpur", "Thane", "Nashik"] },
+      { name: "Delhi", cities: ["New Delhi", "Delhi", "Dwarka", "Rohini"] },
+      { name: "Karnataka", cities: ["Bengaluru", "Mysuru", "Mangaluru", "Hubballi"] },
+      { name: "Telangana", cities: ["Hyderabad", "Warangal", "Nizamabad"] },
+      { name: "Tamil Nadu", cities: ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli"] },
+      { name: "Gujarat", cities: ["Ahmedabad", "Surat", "Vadodara", "Rajkot"] },
+      { name: "West Bengal", cities: ["Kolkata", "Howrah", "Siliguri", "Durgapur"] },
+      { name: "Uttar Pradesh", cities: ["Lucknow", "Noida", "Kanpur", "Ghaziabad", "Varanasi"] },
+      { name: "Haryana", cities: ["Gurugram", "Faridabad", "Chandigarh"] },
+      { name: "Kerala", cities: ["Kochi", "Thiruvananthapuram", "Kozhikode"] },
+      { name: "Rajasthan", cities: ["Jaipur", "Jodhpur", "Udaipur"] },
+      { name: "Punjab", cities: ["Chandigarh", "Ludhiana", "Amritsar"] },
+    ],
+  },
+  {
+    code: "PK",
+    name: "Pakistan",
+    dialCode: "+92",
+    states: [
+      { name: "Sindh", cities: ["Karachi", "Hyderabad", "Sukkur", "Larkana"] },
+      { name: "Punjab", cities: ["Lahore", "Rawalpindi", "Faisalabad", "Multan", "Gujranwala", "Sialkot"] },
+      { name: "Islamabad Capital Territory", cities: ["Islamabad"] },
+      { name: "Khyber Pakhtunkhwa", cities: ["Peshawar", "Abbottabad", "Mardan", "Swat"] },
+      { name: "Balochistan", cities: ["Quetta", "Gwadar"] },
+      { name: "Azad Kashmir", cities: ["Muzaffarabad", "Mirpur"] },
+    ],
+  },
+  {
+    code: "DE",
+    name: "Germany",
+    dialCode: "+49",
+    states: [
+      { name: "Berlin", cities: ["Berlin"] },
+      { name: "Bavaria", cities: ["Munich", "Nuremberg", "Augsburg", "Regensburg"] },
+      { name: "North Rhine-Westphalia", cities: ["Cologne", "Düsseldorf", "Dortmund", "Essen", "Bonn"] },
+      { name: "Hesse", cities: ["Frankfurt", "Wiesbaden", "Kassel"] },
+      { name: "Baden-Württemberg", cities: ["Stuttgart", "Karlsruhe", "Mannheim", "Heidelberg"] },
+      { name: "Hamburg", cities: ["Hamburg"] },
+    ],
+  },
+  {
+    code: "FR",
+    name: "France",
+    dialCode: "+33",
+    states: [
+      { name: "Île-de-France", cities: ["Paris", "Boulogne-Billancourt", "Versailles", "Saint-Denis"] },
+      { name: "Auvergne-Rhône-Alpes", cities: ["Lyon", "Grenoble", "Annecy", "Clermont-Ferrand"] },
+      { name: "Provence-Alpes-Côte d'Azur", cities: ["Marseille", "Nice", "Cannes", "Toulon"] },
+      { name: "Occitanie", cities: ["Toulouse", "Montpellier", "Nîmes"] },
+      { name: "Nouvelle-Aquitaine", cities: ["Bordeaux", "Biarritz", "Limoges"] },
+    ],
+  },
+  {
+    code: "IT",
+    name: "Italy",
+    dialCode: "+39",
+    states: [
+      { name: "Lombardy", cities: ["Milan", "Bergamo", "Brescia", "Como"] },
+      { name: "Lazio", cities: ["Rome", "Latina"] },
+      { name: "Tuscany", cities: ["Florence", "Pisa", "Siena"] },
+      { name: "Veneto", cities: ["Venice", "Verona", "Padua"] },
+      { name: "Campania", cities: ["Naples", "Salerno"] },
+    ],
+  },
+  {
+    code: "ES",
+    name: "Spain",
+    dialCode: "+34",
+    states: [
+      { name: "Community of Madrid", cities: ["Madrid", "Alcalá de Henares"] },
+      { name: "Catalonia", cities: ["Barcelona", "Girona", "Tarragona"] },
+      { name: "Andalusia", cities: ["Seville", "Málaga", "Granada", "Marbella"] },
+      { name: "Valencian Community", cities: ["Valencia", "Alicante"] },
+    ],
+  },
+  {
+    code: "NL",
+    name: "Netherlands",
+    dialCode: "+31",
+    states: [
+      { name: "North Holland", cities: ["Amsterdam", "Haarlem", "Hilversum"] },
+      { name: "South Holland", cities: ["Rotterdam", "The Hague", "Leiden", "Delft"] },
+      { name: "Utrecht", cities: ["Utrecht", "Amersfoort"] },
+      { name: "North Brabant", cities: ["Eindhoven", "Tilburg", "Breda"] },
+    ],
+  },
+  {
+    code: "BE",
+    name: "Belgium",
+    dialCode: "+32",
+    states: [
+      { name: "Brussels-Capital Region", cities: ["Brussels"] },
+      { name: "Flanders", cities: ["Antwerp", "Ghent", "Bruges", "Leuven"] },
+      { name: "Wallonia", cities: ["Liège", "Charleroi", "Namur"] },
+    ],
+  },
+  {
+    code: "CH",
+    name: "Switzerland",
+    dialCode: "+41",
+    states: [
+      { name: "Zurich", cities: ["Zurich", "Winterthur"] },
+      { name: "Geneva", cities: ["Geneva", "Carouge"] },
+      { name: "Vaud", cities: ["Lausanne", "Montreux"] },
+      { name: "Bern", cities: ["Bern", "Thun"] },
+      { name: "Basel-Stadt", cities: ["Basel"] },
+    ],
+  },
+  {
+    code: "IE",
+    name: "Ireland",
+    dialCode: "+353",
+    states: [
+      { name: "Leinster", cities: ["Dublin", "Kilkenny", "Drogheda"] },
+      { name: "Munster", cities: ["Cork", "Limerick", "Waterford"] },
+      { name: "Connacht", cities: ["Galway", "Sligo"] },
+    ],
+  },
+  {
+    code: "SG",
+    name: "Singapore",
+    dialCode: "+65",
+    states: [
+      { name: "Central Region", cities: ["Singapore", "Orchard", "Marina Bay", "Bishan"] },
+      { name: "East Region", cities: ["Tampines", "Bedok", "Pasir Ris"] },
+      { name: "West Region", cities: ["Jurong East", "Clementi", "Bukit Batok"] },
+      { name: "North Region", cities: ["Woodlands", "Yishun"] },
+    ],
+  },
+  {
+    code: "MY",
+    name: "Malaysia",
+    dialCode: "+60",
+    states: [
+      { name: "Kuala Lumpur", cities: ["Kuala Lumpur"] },
+      { name: "Selangor", cities: ["Petaling Jaya", "Shah Alam", "Subang Jaya", "Cyberjaya"] },
+      { name: "Penang", cities: ["George Town", "Butterworth"] },
+      { name: "Johor", cities: ["Johor Bahru", "Iskandar Puteri"] },
+    ],
+  },
+  {
+    code: "JP",
+    name: "Japan",
+    dialCode: "+81",
+    states: [
+      { name: "Tokyo", cities: ["Tokyo", "Shibuya", "Shinjuku", "Minato"] },
+      { name: "Osaka", cities: ["Osaka", "Sakai"] },
+      { name: "Kanagawa", cities: ["Yokohama", "Kawasaki", "Kamakura"] },
+      { name: "Kyoto", cities: ["Kyoto", "Uji"] },
+      { name: "Aichi", cities: ["Nagoya", "Toyota"] },
+    ],
+  },
+  {
+    code: "KR",
+    name: "South Korea",
+    dialCode: "+82",
+    states: [
+      { name: "Seoul", cities: ["Seoul", "Gangnam", "Jongno", "Mapo"] },
+      { name: "Busan", cities: ["Busan", "Haeundae"] },
+      { name: "Incheon", cities: ["Incheon", "Songdo"] },
+      { name: "Gyeonggi-do", cities: ["Suwon", "Seongnam", "Yongin"] },
+    ],
+  },
+  {
+    code: "NZ",
+    name: "New Zealand",
+    dialCode: "+64",
+    states: [
+      { name: "Auckland", cities: ["Auckland", "North Shore", "Manukau"] },
+      { name: "Wellington", cities: ["Wellington", "Lower Hutt"] },
+      { name: "Canterbury", cities: ["Christchurch", "Timaru"] },
+    ],
+  },
+  {
+    code: "EG",
+    name: "Egypt",
+    dialCode: "+20",
+    states: [
+      { name: "Cairo", cities: ["Cairo", "New Cairo", "Maadi", "Heliopolis"] },
+      { name: "Giza", cities: ["Giza", "6th of October City", "Sheikh Zayed"] },
+      { name: "Alexandria", cities: ["Alexandria"] },
+    ],
+  },
+  {
+    code: "JO",
+    name: "Jordan",
+    dialCode: "+962",
+    states: [
+      { name: "Amman", cities: ["Amman", "Abdoun", "Sweifieh"] },
+      { name: "Irbid", cities: ["Irbid"] },
+      { name: "Aqaba", cities: ["Aqaba"] },
+    ],
+  },
+  {
+    code: "TR",
+    name: "Turkey",
+    dialCode: "+90",
+    states: [
+      { name: "Istanbul", cities: ["Istanbul", "Kadıköy", "Beşiktaş", "Şişli"] },
+      { name: "Ankara", cities: ["Ankara", "Çankaya"] },
+      { name: "Izmir", cities: ["Izmir", "Karşıyaka"] },
+      { name: "Antalya", cities: ["Antalya", "Alanya"] },
+    ],
+  },
+  {
+    code: "PH",
+    name: "Philippines",
+    dialCode: "+63",
+    states: [
+      { name: "Metro Manila", cities: ["Manila", "Makati", "Taguig", "Quezon City", "Pasig"] },
+      { name: "Cebu", cities: ["Cebu City", "Mandaue", "Lapu-Lapu"] },
+      { name: "Davao del Sur", cities: ["Davao City"] },
+    ],
+  },
+  {
+    code: "ID",
+    name: "Indonesia",
+    dialCode: "+62",
+    states: [
+      { name: "Jakarta", cities: ["Jakarta", "South Jakarta", "Central Jakarta"] },
+      { name: "Bali", cities: ["Denpasar", "Ubud", "Kuta", "Canggu"] },
+      { name: "West Java", cities: ["Bandung", "Bekasi", "Depok"] },
+    ],
+  },
+  {
+    code: "ZA",
+    name: "South Africa",
+    dialCode: "+27",
+    states: [
+      { name: "Gauteng", cities: ["Johannesburg", "Pretoria", "Sandton"] },
+      { name: "Western Cape", cities: ["Cape Town", "Stellenbosch"] },
+      { name: "KwaZulu-Natal", cities: ["Durban", "Pietermaritzburg"] },
+    ],
+  },
+  {
+    code: "BR",
+    name: "Brazil",
+    dialCode: "+55",
+    states: [
+      { name: "São Paulo", cities: ["São Paulo", "Campinas", "Santos"] },
+      { name: "Rio de Janeiro", cities: ["Rio de Janeiro", "Niterói"] },
+      { name: "Distrito Federal", cities: ["Brasília"] },
+    ],
+  },
+  {
+    code: "MX",
+    name: "Mexico",
+    dialCode: "+52",
+    states: [
+      { name: "Mexico City", cities: ["Mexico City", "Polanco", "Santa Fe"] },
+      { name: "Jalisco", cities: ["Guadalajara", "Puerto Vallarta"] },
+      { name: "Nuevo León", cities: ["Monterrey", "San Pedro Garza García"] },
+    ],
+  },
+];
+
+export const PHONE_DIAL_CODES = Array.from(
+  new Map(
+    SHIPPING_COUNTRIES.map((c) => [
+      `${c.dialCode}|${c.code}`,
+      { dialCode: c.dialCode, code: c.code, name: c.name },
+    ])
+  ).values()
+);
+
+export function findCountryByName(name: string): CountryLocation | undefined {
+  const lower = name.trim().toLowerCase();
+  return SHIPPING_COUNTRIES.find(
+    (c) => c.name.toLowerCase() === lower || c.code.toLowerCase() === lower
+  );
+}

@@ -20,6 +20,11 @@ import {
 import { useCart } from "@/components/CartProvider";
 import { ProductImage } from "@/components/ProductImage";
 import { formatPrice, STORE_CONFIG } from "@/config/store";
+import {
+  findCountryByName,
+  PHONE_DIAL_CODES,
+  SHIPPING_COUNTRIES,
+} from "@/data/shipping-locations";
 import { shippingAddressSchema } from "@/lib/validators";
 
 type ShippingFormState = {
@@ -76,8 +81,13 @@ export default function CheckoutPage() {
     city: "",
     state: "",
     postalCode: "",
-    country: "United States",
+    country: "United Arab Emirates",
   });
+  const [phoneDialCode, setPhoneDialCode] = useState("+971");
+  const [localPhone, setLocalPhone] = useState("");
+  const [customCountryMode, setCustomCountryMode] = useState(false);
+  const [customStateMode, setCustomStateMode] = useState(false);
+  const [customCityMode, setCustomCityMode] = useState(false);
 
   const [touched, setTouched] = useState<
     Partial<Record<keyof ShippingFormState, boolean>>
@@ -140,6 +150,76 @@ export default function CheckoutPage() {
     setForm((prev) => ({ ...prev, [key]: value }));
     setTouched((prev) => ({ ...prev, [key]: true }));
   }
+
+  function handlePhonePartsChange(nextDial: string, nextLocal: string) {
+    setPhoneDialCode(nextDial);
+    setLocalPhone(nextLocal);
+    const cleanedLocal = nextLocal.trim();
+    updateField("phone", cleanedLocal ? `${nextDial} ${cleanedLocal}` : "");
+  }
+
+  function handleCountrySelect(value: string) {
+    if (value === "__OTHER__") {
+      setCustomCountryMode(true);
+      setCustomStateMode(true);
+      setCustomCityMode(true);
+      setForm((prev) => ({ ...prev, country: "", state: "", city: "" }));
+      setTouched((prev) => ({ ...prev, country: true }));
+      return;
+    }
+
+    setCustomCountryMode(false);
+    setCustomStateMode(false);
+    setCustomCityMode(false);
+    const matched = findCountryByName(value);
+    const nextDial = matched?.dialCode ?? phoneDialCode;
+    setPhoneDialCode(nextDial);
+    setForm((prev) => ({
+      ...prev,
+      country: value,
+      state: "",
+      city: "",
+      phone: localPhone.trim() ? `${nextDial} ${localPhone.trim()}` : prev.phone,
+    }));
+    setTouched((prev) => ({ ...prev, country: true }));
+  }
+
+  function handleStateSelect(value: string) {
+    if (value === "__OTHER__") {
+      setCustomStateMode(true);
+      setCustomCityMode(true);
+      setForm((prev) => ({ ...prev, state: "", city: "" }));
+      setTouched((prev) => ({ ...prev, state: true }));
+      return;
+    }
+    setCustomStateMode(false);
+    setCustomCityMode(false);
+    setForm((prev) => ({ ...prev, state: value, city: "" }));
+    setTouched((prev) => ({ ...prev, state: true }));
+  }
+
+  function handleCitySelect(value: string) {
+    if (value === "__OTHER__") {
+      setCustomCityMode(true);
+      updateField("city", "");
+      return;
+    }
+    setCustomCityMode(false);
+    updateField("city", value);
+  }
+
+  const selectedCountryObj = useMemo(
+    () => findCountryByName(form.country),
+    [form.country]
+  );
+  const availableStates = useMemo(
+    () => selectedCountryObj?.states ?? [],
+    [selectedCountryObj]
+  );
+  const availableCities = useMemo(() => {
+    const st = availableStates.find((s) => s.name === form.state);
+    return st?.cities ?? [];
+  }, [availableStates, form.state]);
 
   function handleBlur(key: keyof ShippingFormState) {
     setTouched((prev) => ({ ...prev, [key]: true }));
@@ -402,18 +482,43 @@ export default function CheckoutPage() {
                 htmlFor="checkout-phone"
                 className="block text-xs font-medium text-apple-ink"
               >
-                Phone Number *
+                Phone Number (with Country Code) *
               </label>
-              <input
-                id="checkout-phone"
-                type="tel"
-                autoComplete="tel"
-                value={form.phone}
-                onChange={(e) => updateField("phone", e.target.value)}
-                onBlur={() => handleBlur("phone")}
-                placeholder="+1 (415) 555-0192"
-                className={inputClass("phone")}
-              />
+              <div className="mt-1.5 flex gap-2">
+                <select
+                  aria-label="Country phone code"
+                  value={phoneDialCode}
+                  onChange={(e) =>
+                    handlePhonePartsChange(e.target.value, localPhone)
+                  }
+                  className="w-36 shrink-0 rounded-xl border border-black/10 bg-apple-surface px-2.5 py-2.5 font-mono text-xs text-apple-ink outline-none transition focus:border-apple-blue focus:bg-white"
+                >
+                  {PHONE_DIAL_CODES.map((entry) => (
+                    <option
+                      key={`${entry.code}-${entry.dialCode}`}
+                      value={entry.dialCode}
+                    >
+                      {entry.dialCode} ({entry.code})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  id="checkout-phone"
+                  type="tel"
+                  autoComplete="tel-national"
+                  value={localPhone}
+                  onChange={(e) =>
+                    handlePhonePartsChange(phoneDialCode, e.target.value)
+                  }
+                  onBlur={() => handleBlur("phone")}
+                  placeholder="50 123 4567"
+                  className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-apple-ink placeholder:text-apple-muted outline-none transition ${
+                    touched.phone && validation.errors.phone
+                      ? "border-rose-400 bg-rose-50/40 focus:border-rose-500 focus:bg-white"
+                      : "border-black/10 bg-apple-surface focus:border-apple-blue focus:bg-white"
+                  }`}
+                />
+              </div>
               {touched.phone && validation.errors.phone && (
                 <p className="mt-1 text-xs text-rose-600">
                   {validation.errors.phone}
@@ -465,49 +570,185 @@ export default function CheckoutPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="checkout-city"
-                className="block text-xs font-medium text-apple-ink"
-              >
-                City *
-              </label>
-              <input
-                id="checkout-city"
-                type="text"
-                autoComplete="address-level2"
-                value={form.city}
-                onChange={(e) => updateField("city", e.target.value)}
-                onBlur={() => handleBlur("city")}
-                placeholder="San Francisco"
-                className={inputClass("city")}
-              />
-              {touched.city && validation.errors.city && (
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="checkout-country"
+                  className="block text-xs font-medium text-apple-ink"
+                >
+                  Country *
+                </label>
+                {customCountryMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomCountryMode(false);
+                      handleCountrySelect("United Arab Emirates");
+                    }}
+                    className="text-[11px] font-medium text-apple-blue hover:underline"
+                  >
+                    Use dropdown
+                  </button>
+                )}
+              </div>
+
+              {!customCountryMode ? (
+                <select
+                  id="checkout-country"
+                  autoComplete="country-name"
+                  value={selectedCountryObj ? selectedCountryObj.name : "__OTHER__"}
+                  onChange={(e) => handleCountrySelect(e.target.value)}
+                  onBlur={() => handleBlur("country")}
+                  className={inputClass("country")}
+                >
+                  <option value="" disabled>
+                    Select Country...
+                  </option>
+                  {SHIPPING_COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                  <option value="__OTHER__">Other Country (Enter manually)</option>
+                </select>
+              ) : (
+                <input
+                  id="checkout-country"
+                  type="text"
+                  autoComplete="country-name"
+                  value={form.country}
+                  onChange={(e) => updateField("country", e.target.value)}
+                  onBlur={() => handleBlur("country")}
+                  placeholder="Enter country name"
+                  className={inputClass("country")}
+                />
+              )}
+              {touched.country && validation.errors.country && (
                 <p className="mt-1 text-xs text-rose-600">
-                  {validation.errors.city}
+                  {validation.errors.country}
                 </p>
               )}
             </div>
 
             <div>
-              <label
-                htmlFor="checkout-state"
-                className="block text-xs font-medium text-apple-ink"
-              >
-                State / Province / Emirate *
-              </label>
-              <input
-                id="checkout-state"
-                type="text"
-                autoComplete="address-level1"
-                value={form.state}
-                onChange={(e) => updateField("state", e.target.value)}
-                onBlur={() => handleBlur("state")}
-                placeholder="CA / Dubai / Ontario"
-                className={inputClass("state")}
-              />
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="checkout-state"
+                  className="block text-xs font-medium text-apple-ink"
+                >
+                  State / Province / Emirate *
+                </label>
+                {customStateMode && availableStates.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomStateMode(false);
+                      setForm((prev) => ({ ...prev, state: "", city: "" }));
+                    }}
+                    className="text-[11px] font-medium text-apple-blue hover:underline"
+                  >
+                    Use dropdown
+                  </button>
+                )}
+              </div>
+
+              {availableStates.length > 0 && !customStateMode ? (
+                <select
+                  id="checkout-state"
+                  autoComplete="address-level1"
+                  value={form.state}
+                  onChange={(e) => handleStateSelect(e.target.value)}
+                  onBlur={() => handleBlur("state")}
+                  className={inputClass("state")}
+                >
+                  <option value="" disabled>
+                    Select State / Province / Emirate...
+                  </option>
+                  {availableStates.map((st) => (
+                    <option key={st.name} value={st.name}>
+                      {st.name}
+                    </option>
+                  ))}
+                  <option value="__OTHER__">Other (Enter manually)</option>
+                </select>
+              ) : (
+                <input
+                  id="checkout-state"
+                  type="text"
+                  autoComplete="address-level1"
+                  value={form.state}
+                  onChange={(e) => updateField("state", e.target.value)}
+                  onBlur={() => handleBlur("state")}
+                  placeholder="State / Province / Emirate"
+                  className={inputClass("state")}
+                />
+              )}
               {touched.state && validation.errors.state && (
                 <p className="mt-1 text-xs text-rose-600">
                   {validation.errors.state}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="checkout-city"
+                  className="block text-xs font-medium text-apple-ink"
+                >
+                  City *
+                </label>
+                {customCityMode && availableCities.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomCityMode(false);
+                      updateField("city", "");
+                    }}
+                    className="text-[11px] font-medium text-apple-blue hover:underline"
+                  >
+                    Use dropdown
+                  </button>
+                )}
+              </div>
+
+              {availableCities.length > 0 && !customCityMode ? (
+                <select
+                  id="checkout-city"
+                  autoComplete="address-level2"
+                  value={form.city}
+                  onChange={(e) => handleCitySelect(e.target.value)}
+                  onBlur={() => handleBlur("city")}
+                  className={inputClass("city")}
+                >
+                  <option value="" disabled>
+                    Select City...
+                  </option>
+                  {availableCities.map((cityName) => (
+                    <option key={cityName} value={cityName}>
+                      {cityName}
+                    </option>
+                  ))}
+                  <option value="__OTHER__">Other (Enter manually)</option>
+                </select>
+              ) : (
+                <input
+                  id="checkout-city"
+                  type="text"
+                  autoComplete="address-level2"
+                  value={form.city}
+                  onChange={(e) => updateField("city", e.target.value)}
+                  onBlur={() => handleBlur("city")}
+                  placeholder={
+                    availableStates.length > 0 && !form.state
+                      ? "Select State / Emirate first"
+                      : "Enter city"
+                  }
+                  className={inputClass("city")}
+                />
+              )}
+              {touched.city && validation.errors.city && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {validation.errors.city}
                 </p>
               )}
             </div>
@@ -532,30 +773,6 @@ export default function CheckoutPage() {
               {touched.postalCode && validation.errors.postalCode && (
                 <p className="mt-1 text-xs text-rose-600">
                   {validation.errors.postalCode}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label
-                htmlFor="checkout-country"
-                className="block text-xs font-medium text-apple-ink"
-              >
-                Country *
-              </label>
-              <input
-                id="checkout-country"
-                type="text"
-                autoComplete="country-name"
-                value={form.country}
-                onChange={(e) => updateField("country", e.target.value)}
-                onBlur={() => handleBlur("country")}
-                placeholder="United States"
-                className={inputClass("country")}
-              />
-              {touched.country && validation.errors.country && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {validation.errors.country}
                 </p>
               )}
             </div>
