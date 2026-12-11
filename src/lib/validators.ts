@@ -6,6 +6,8 @@ export const categoryEnum = z.enum([
   "CHARGERS",
   "CABLES",
   "MAGSAFE",
+  "AUDIO",
+  "WALLETS_ACCESSORIES",
 ]);
 
 export const productQuerySchema = z.object({

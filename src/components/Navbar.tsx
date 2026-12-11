@@ -84,12 +84,12 @@ export function Navbar() {
         {/* Category Filter Links */}
         <nav
           aria-label="Category filters"
-          className="hidden items-center gap-1 lg:flex"
+          className="hidden items-center gap-0.5 lg:flex"
         >
           <button
             type="button"
             onClick={() => handleCategoryClick("")}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
               isCatalogPage && category === ""
                 ? "bg-apple-ink text-white"
                 : "text-apple-secondary hover:bg-apple-surface hover:text-apple-ink"
@@ -104,13 +104,13 @@ export function Navbar() {
                 key={cat.slug}
                 type="button"
                 onClick={() => handleCategoryClick(cat.slug)}
-                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? "bg-apple-ink text-white"
                     : "text-apple-secondary hover:bg-apple-surface hover:text-apple-ink"
                 }`}
               >
-                {cat.label}
+                {cat.shortLabel}
               </button>
             );
           })}

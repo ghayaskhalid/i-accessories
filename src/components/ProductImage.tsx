@@ -136,6 +136,27 @@ function CategorySchematicSvg({
             <rect x="48" y="128" width="64" height="10" rx="5" stroke="#1D1D1F" strokeWidth="2" />
           </>
         )}
+        {category === "AUDIO" && (
+          <>
+            <path
+              d="M40 84C40 58 58 38 80 38C102 38 120 58 120 84"
+              stroke="#1D1D1F"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            <rect x="34" y="80" width="16" height="34" rx="8" stroke="#1D1D1F" strokeWidth="2" />
+            <rect x="110" y="80" width="16" height="34" rx="8" stroke="#1D1D1F" strokeWidth="2" />
+            <circle cx="80" cy="96" r="10" stroke="#0071E3" strokeWidth="1.75" strokeDasharray="3 3" />
+          </>
+        )}
+        {category === "WALLETS_ACCESSORIES" && (
+          <>
+            <rect x="46" y="34" width="68" height="92" rx="12" stroke="#1D1D1F" strokeWidth="2" />
+            <path d="M46 62H114" stroke="#86868B" strokeWidth="1.75" />
+            <path d="M68 62C72 70 88 70 92 62" stroke="#0071E3" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="80" cy="95" r="12" stroke="#0071E3" strokeWidth="1.75" strokeDasharray="4 3" />
+          </>
+        )}
       </svg>
       <span className="mt-3 font-mono text-[10px] tracking-[0.12em] text-apple-secondary">
         {STORE_CONFIG.storeName} · {category.replace("_", " ")}

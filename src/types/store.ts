@@ -3,7 +3,9 @@ export type ProductCategory =
   | "SCREEN_PROTECTORS"
   | "CHARGERS"
   | "CABLES"
-  | "MAGSAFE";
+  | "MAGSAFE"
+  | "AUDIO"
+  | "WALLETS_ACCESSORIES";
 
 export type OrderStatusType = "PENDING" | "PAID" | "SHIPPED" | "CANCELLED";
 

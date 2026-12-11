@@ -5,7 +5,14 @@ export interface StoreCurrencyConfig {
 }
 
 export interface CategoryMeta {
-  slug: "CASES" | "SCREEN_PROTECTORS" | "CHARGERS" | "CABLES" | "MAGSAFE";
+  slug:
+    | "CASES"
+    | "SCREEN_PROTECTORS"
+    | "CHARGERS"
+    | "CABLES"
+    | "MAGSAFE"
+    | "AUDIO"
+    | "WALLETS_ACCESSORIES";
   label: string;
   shortLabel: string;
   description: string;
@@ -73,10 +80,24 @@ export const STORE_CONFIG = {
     },
     {
       slug: "MAGSAFE",
-      label: "MagSafe",
+      label: "MagSafe & Power Banks",
       shortLabel: "MagSafe",
       description:
-        "Qi2 15W magnetic stands, slim leather wallets, and anodized aluminum car mounts.",
+        "Qi2 15W magnetic stands, wireless power banks, and anodized aluminum car mounts.",
+    },
+    {
+      slug: "AUDIO",
+      label: "Audio & EarPods",
+      shortLabel: "Audio",
+      description:
+        "Apple EarPods, USB-C audio adapters, and wireless sound gear tuned for iPhone.",
+    },
+    {
+      slug: "WALLETS_ACCESSORIES",
+      label: "Wallets & Accessories",
+      shortLabel: "Wallets & Gear",
+      description:
+        "Magnetic leather wallets, AirTag holders, tripods, and everyday iPhone carry essentials.",
     },
   ] satisfies CategoryMeta[],
 } as const;
