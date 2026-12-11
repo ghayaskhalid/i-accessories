@@ -168,11 +168,6 @@ export function Footer() {
                   Contact Support
                 </a>
               </li>
-              <li>
-                <Link href="/admin" className="transition hover:text-apple-ink">
-                  Admin Dashboard
-                </Link>
-              </li>
             </ul>
           </div>
         </div>
