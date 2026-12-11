@@ -2,15 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react";
 import { STORE_CONFIG } from "@/config/store";
 
 function AdminLoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -34,8 +34,7 @@ function AdminLoginForm() {
       const nextParam = searchParams.get("next");
       const safeNext =
         nextParam && nextParam.startsWith("/admin") ? nextParam : "/admin";
-      router.replace(safeNext);
-      router.refresh();
+      window.location.assign(safeNext);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in");
     } finally {
@@ -85,16 +84,30 @@ function AdminLoginForm() {
             >
               Admin Password
             </label>
-            <input
-              id="admin-password"
-              type="password"
-              required
-              autoFocus
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter ADMIN_PASSWORD"
-              className="mt-1.5 w-full rounded-xl border border-black/10 bg-apple-surface px-3.5 py-2.5 text-sm text-apple-ink placeholder:text-apple-muted outline-none transition focus:border-apple-blue focus:bg-white"
-            />
+            <div className="relative mt-1.5">
+              <input
+                id="admin-password"
+                type={showPassword ? "text" : "password"}
+                required
+                autoFocus
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter ADMIN_PASSWORD"
+                className="w-full rounded-xl border border-black/10 bg-apple-surface py-2.5 pl-3.5 pr-10 text-sm text-apple-ink placeholder:text-apple-muted outline-none transition focus:border-apple-blue focus:bg-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-apple-secondary hover:text-apple-ink"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           <button

@@ -45,11 +45,12 @@ async function importHmacKey(secret: string): Promise<CryptoKey> {
 
 export async function verifyAdminPassword(candidate: string): Promise<boolean> {
   const expected = process.env.ADMIN_PASSWORD?.trim();
-  if (!expected || !candidate) return false;
+  const normalizedCandidate = candidate.trim();
+  if (!expected || !normalizedCandidate) return false;
 
   const encoder = new TextEncoder();
   const [candHash, expHash] = await Promise.all([
-    crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
+    crypto.subtle.digest("SHA-256", encoder.encode(normalizedCandidate)),
     crypto.subtle.digest("SHA-256", encoder.encode(expected)),
   ]);
 
