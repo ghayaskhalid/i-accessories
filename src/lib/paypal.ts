@@ -97,6 +97,62 @@ export function toIsoCountryCode(country: string): string | null {
   return COUNTRY_NAME_TO_ISO[normalized] ?? null;
 }
 
+export class PayPalApiError extends Error {
+  status: number;
+  issue: string | null;
+  recoverable: boolean;
+
+  constructor(params: {
+    message: string;
+    status: number;
+    issue?: string | null;
+    recoverable?: boolean;
+  }) {
+    super(params.message);
+    this.name = "PayPalApiError";
+    this.status = params.status;
+    this.issue = params.issue ?? null;
+    this.recoverable = Boolean(params.recoverable);
+  }
+}
+
+function buildPayPalApiError(status: number, body: string, actionLabel: string): PayPalApiError {
+  try {
+    const parsed = JSON.parse(body) as {
+      name?: string;
+      message?: string;
+      details?: Array<{ issue?: string; description?: string }>;
+    };
+    const firstDetail = parsed.details?.[0];
+    const issue = firstDetail?.issue ?? parsed.name ?? null;
+
+    if (issue === "INSTRUMENT_DECLINED") {
+      return new PayPalApiError({
+        status: 422,
+        issue: "INSTRUMENT_DECLINED",
+        recoverable: true,
+        message:
+          "Your card or payment method was declined by your bank or card issuer. Please try another card or select PayPal.",
+      });
+    }
+
+    const detailMsg = firstDetail?.description || parsed.message || body;
+    return new PayPalApiError({
+      status,
+      issue,
+      recoverable: false,
+      message: `${actionLabel} (${status}): ${detailMsg}`,
+    });
+  } catch {
+    return new PayPalApiError({
+      status,
+      issue: null,
+      recoverable: false,
+      message: `${actionLabel} (${status}): ${body}`,
+    });
+  }
+}
+
 export function getPayPalApiBase(): string {
   const raw = process.env.PAYPAL_API_BASE?.trim();
   if (raw) {
@@ -311,7 +367,7 @@ export async function createPayPalOrder(params: {
 
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(`PayPal create order failed (${response.status}): ${body}`);
+    throw buildPayPalApiError(response.status, body, "PayPal create order failed");
   }
 
   const data = (await response.json()) as { id: string };
@@ -348,22 +404,34 @@ export async function capturePayPalOrder(orderID: string): Promise<{
 
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(
-      `PayPal capture order failed (${response.status}): ${body}`
-    );
+    throw buildPayPalApiError(response.status, body, "PayPal capture order failed");
   }
 
   const data = (await response.json()) as {
     status: string;
     purchase_units?: Array<{
       payments?: {
-        captures?: Array<{ id?: string; status?: string }>;
+        captures?: Array<{
+          id?: string;
+          status?: string;
+          status_details?: { reason?: string };
+        }>;
       };
     }>;
   };
 
-  const captureId =
-    data.purchase_units?.[0]?.payments?.captures?.[0]?.id ?? orderID;
+  const firstCapture = data.purchase_units?.[0]?.payments?.captures?.[0];
+  if (firstCapture?.status === "DECLINED") {
+    throw new PayPalApiError({
+      status: 422,
+      issue: "INSTRUMENT_DECLINED",
+      recoverable: true,
+      message:
+        "Your card or payment method was declined by your bank or card issuer. Please try another card or select PayPal.",
+    });
+  }
+
+  const captureId = firstCapture?.id ?? orderID;
 
   return {
     status: data.status,

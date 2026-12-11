@@ -200,7 +200,10 @@ export default function CheckoutPage() {
     return json.orderID;
   }
 
-  async function captureServerPayPalOrder(orderID: string) {
+  async function captureServerPayPalOrder(orderID: string): Promise<{
+    recoverableRestart?: boolean;
+    error?: string;
+  }> {
     setStatusMessage("Capturing PayPal payment and reserving inventory...");
 
     const res = await fetch("/api/paypal/capture-order", {
@@ -211,12 +214,26 @@ export default function CheckoutPage() {
 
     const json = (await res.json()) as {
       error?: string;
+      issue?: string;
+      recoverable?: boolean;
       internalOrderId?: string;
       transactionId?: string;
     };
 
-    if (!res.ok || !json.internalOrderId) {
+    if (!res.ok) {
+      if (json.issue === "INSTRUMENT_DECLINED" || json.recoverable) {
+        return {
+          recoverableRestart: true,
+          error:
+            json.error ??
+            "Your card or payment method was declined. Please try a different card or PayPal funding source.",
+        };
+      }
       throw new Error(json.error ?? "Failed to capture PayPal payment");
+    }
+
+    if (!json.internalOrderId) {
+      throw new Error("Failed to capture PayPal payment");
     }
 
     completedOrderRef.current = true;
@@ -226,6 +243,31 @@ export default function CheckoutPage() {
       ? `?tx=${encodeURIComponent(json.transactionId)}`
       : "";
     router.push(`/order-confirmation/${json.internalOrderId}${txQuery}`);
+    return {};
+  }
+
+  async function handlePayPalApprove(
+    orderID: string,
+    restart?: () => void | Promise<void>
+  ) {
+    try {
+      const outcome = await captureServerPayPalOrder(orderID);
+      if (outcome.recoverableRestart) {
+        setServerError(
+          outcome.error ??
+            "Payment was declined by the card issuer or bank. Please choose another card or payment method."
+        );
+        setStatusMessage("Please try another card or payment method...");
+        if (restart) {
+          return await restart();
+        }
+      }
+    } catch (err) {
+      setServerError(
+        err instanceof Error ? err.message : "Payment capture failed"
+      );
+      setStatusMessage(null);
+    }
   }
 
   async function handleDemoPayPalCheckout() {
@@ -773,18 +815,9 @@ export default function CheckoutPage() {
                               throw err;
                             }
                           }}
-                          onApprove={async (data) => {
-                            try {
-                              await captureServerPayPalOrder(data.orderID);
-                            } catch (err) {
-                              setServerError(
-                                err instanceof Error
-                                  ? err.message
-                                  : "Card payment capture failed"
-                              );
-                              setStatusMessage(null);
-                            }
-                          }}
+                          onApprove={async (data, actions) =>
+                            handlePayPalApprove(data.orderID, actions.restart)
+                          }
                           onError={(err) => {
                             setServerError(
                               err instanceof Error
@@ -820,18 +853,9 @@ export default function CheckoutPage() {
                                   throw err;
                                 }
                               }}
-                              onApprove={async (data) => {
-                                try {
-                                  await captureServerPayPalOrder(data.orderID);
-                                } catch (err) {
-                                  setServerError(
-                                    err instanceof Error
-                                      ? err.message
-                                      : "Payment capture failed"
-                                  );
-                                  setStatusMessage(null);
-                                }
-                              }}
+                              onApprove={async (data, actions) =>
+                                handlePayPalApprove(data.orderID, actions.restart)
+                              }
                               onError={(err) => {
                                 setServerError(
                                   err instanceof Error
@@ -866,18 +890,9 @@ export default function CheckoutPage() {
                               throw err;
                             }
                           }}
-                          onApprove={async (data) => {
-                            try {
-                              await captureServerPayPalOrder(data.orderID);
-                            } catch (err) {
-                              setServerError(
-                                err instanceof Error
-                                  ? err.message
-                                  : "PayPal payment capture failed"
-                              );
-                              setStatusMessage(null);
-                            }
-                          }}
+                          onApprove={async (data, actions) =>
+                            handlePayPalApprove(data.orderID, actions.restart)
+                          }
                           onError={(err) => {
                             setServerError(
                               err instanceof Error
